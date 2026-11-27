@@ -1,52 +1,67 @@
 <template>
-    <aside class="flex h-full min-h-0 flex-col gap-3">
-        <UiButton variant="primary" class="w-full justify-center" @click="$emit('new')">
-            <Plus class="size-4" /> {{ t('chat.newChat') }}
-        </UiButton>
+    <aside class="flex h-full min-h-0 flex-col gap-1">
+        <!-- A quiet row, same size as the history rows below it. -->
+        <button
+            type="button"
+            class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium leading-5 text-cream transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-bright"
+            @click="$emit('new')"
+        >
+            <Plus class="size-4 shrink-0 text-brand-pale" /> {{ t('chat.newChat') }}
+        </button>
 
-        <hr class="border-line" />
+        <p
+            v-if="conversations.length"
+            class="mt-3 px-2.5 pb-1 text-small font-medium text-brand-muted"
+        >
+            {{ t('chat.recent') }}
+        </p>
 
-        <div class="min-h-0 flex-1 overflow-y-auto pr-0.5">
+        <!-- -mx/px: hover pills aren't clipped by the scrollbar edge. -->
+        <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
             <div v-if="loading && !conversations.length" class="flex justify-center py-6">
                 <UiSpinner size="sm" />
             </div>
 
-            <p v-else-if="!conversations.length" class="px-2 py-4 text-small text-brand-muted">
+            <p v-else-if="!conversations.length" class="px-2.5 py-2 text-sm text-brand-muted">
                 {{ t('chat.noChats') }}
             </p>
 
-            <ul v-else class="flex flex-col gap-0.5">
-                <li v-for="c in conversations" :key="c.id">
-                    <div
-                        class="group flex items-center gap-1 rounded-xl px-1 transition-colors"
-                        :class="c.id === activeId ? 'bg-brand/20' : 'hover:bg-bg-muted'"
-                    >
-                        <template v-if="editingId === c.id">
-                            <input
-                                ref="editInput"
-                                v-model="editTitle"
-                                class="min-w-0 flex-1 rounded-lg border border-brand-pale/40 bg-bg-well px-2 py-1.5 text-sm text-cream outline-none focus:border-brand-bright"
-                                @keydown.enter="commitRename"
-                                @keydown.esc="cancelRename"
-                                @blur="commitRename"
-                            />
-                        </template>
-                        <template v-else>
-                            <button
-                                type="button"
-                                class="min-w-0 flex-1 truncate px-2 py-2 text-left text-body"
-                                :class="c.id === activeId ? 'text-cream' : 'text-brand-pale'"
-                                :title="displayTitle(c)"
-                                @click="$emit('select', c.id)"
-                            >
-                                {{ displayTitle(c) }}
-                            </button>
+            <ul v-else class="flex flex-col gap-px">
+                <li v-for="c in conversations" :key="c.id" class="group relative">
+                    <!-- Same height as a row (border + py-[5px] = py-1.5), so nothing jumps. -->
+                    <input
+                        v-if="editingId === c.id"
+                        ref="editInput"
+                        v-model="editTitle"
+                        class="w-full rounded-lg border border-brand-pale/40 bg-bg-well px-2.5 py-[5px] text-sm leading-5 text-cream outline-none focus:border-brand-bright"
+                        @keydown.enter="commitRename"
+                        @keydown.esc="cancelRename"
+                        @blur="commitRename"
+                    />
+                    <template v-else>
+                        <!-- The menu button overlays the row's right edge; the title
+                         only makes room for it (pr-8) while it's visible. -->
+                        <button
+                            type="button"
+                            class="block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-sm leading-5 transition-colors group-focus-within:pr-8 group-hover:pr-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-bright"
+                            :class="
+                                c.id === activeId
+                                    ? 'bg-purple/15 pr-8 font-medium text-cream'
+                                    : 'text-brand-pale group-hover:bg-bg-muted group-hover:text-cream'
+                            "
+                            :title="displayTitle(c)"
+                            :aria-current="c.id === activeId ? 'page' : undefined"
+                            @click="$emit('select', c.id)"
+                        >
+                            {{ displayTitle(c) }}
+                        </button>
 
+                        <div class="absolute inset-y-0 right-1 flex items-center">
                             <UiPopover align="right">
                                 <template #trigger="{ toggle }">
                                     <button
                                         type="button"
-                                        class="shrink-0 rounded-md p-1.5 text-brand-muted opacity-0 transition-opacity hover:text-cream group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                                        class="flex rounded-md p-1 text-brand-muted opacity-0 transition-opacity hover:text-cream group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
                                         :class="{ 'opacity-100': c.id === activeId }"
                                         :aria-label="
                                             t('chat.menuFor').replace('{title}', displayTitle(c))
@@ -73,8 +88,8 @@
                                     </button>
                                 </template>
                             </UiPopover>
-                        </template>
-                    </div>
+                        </div>
+                    </template>
                 </li>
             </ul>
 
