@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/auth';
 import { usePremiumGateStore } from '@/stores/premiumGate';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { useAchievementNotifications } from '@/composables/useAchievementNotifications';
-import { normCategory } from '@/utils/deckCategories';
+import { isSubject } from '@/utils/subjects';
 import type { ReviewRow } from '@/composables/useAiImport';
 import type { CardInput } from '@/types/deck';
 
@@ -109,7 +109,10 @@ export const useImageDeck = (opts: { onCreated?: (deckId: string) => void } = {}
     const handleStreamError = (e: StreamError) => {
         if (e.code === 'AI_BUDGET_EXCEEDED' && !auth.isPremium) {
             const cap = (e.details as { capPerDay?: number } | undefined)?.capPerDay;
-            premiumGate.show('ai_budget', cap !== undefined ? { capPerDay: cap } : undefined);
+            premiumGate.show(
+                'ai_budget',
+                cap !== undefined ? { capPerDay: cap, kind: 'deck' } : undefined,
+            );
             error.value = '';
         } else {
             // AI_IMAGE_* and provider errors get a friendly, code-keyed message.
@@ -213,7 +216,8 @@ export const useImageDeck = (opts: { onCreated?: (deckId: string) => void } = {}
                 description: h.description || null,
                 sourceLanguage: h.sourceLanguage,
                 targetLanguage: h.targetLanguage,
-                subject: normCategory(h.subject),
+                // Server-validated already; omitted → the server infers one.
+                ...(isSubject(h.subject) ? { subject: h.subject } : {}),
                 glyph: h.glyph ?? null,
             });
             if (!created) {
@@ -229,8 +233,9 @@ export const useImageDeck = (opts: { onCreated?: (deckId: string) => void } = {}
                 target_language: h.targetLanguage,
                 is_first_deck: store.summaries.length === 0,
                 is_public: false,
+                subject: created.subject,
             });
-            toast.success(t('ai.added').replace('{n}', String(cards.length)));
+            toast.success(t('ai.added', cards.length));
             notifications.announce(newAchievements);
             const id = created.id;
             reset();

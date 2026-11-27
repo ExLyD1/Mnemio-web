@@ -6,6 +6,13 @@
             <SharedBrandMark />
             <p class="text-small text-brand-muted">{{ t('auth.welcomeSubtitle') }}</p>
         </div>
+        <p
+            v-if="route.query.reason === 'session_expired'"
+            class="mb-4 text-body text-cream"
+            role="status"
+        >
+            {{ apiErrorText({ code: 'AUTH_INVALID_REFRESH' }) }}
+        </p>
         <LoginAuthForm
             v-if="step === 'auth'"
             :initial-tab="initialTab"
@@ -18,11 +25,6 @@
             :loading="verifyEmail.loading.value"
             @submit="onOtpSubmit"
             @resend="onResend"
-        />
-        <LoginRegisterAcountDetails
-            v-else-if="step === 'details'"
-            :loading="updateProfile.loading.value"
-            @submit="onDetailsSubmit"
         />
 
         <p class="mt-5 text-center text-small text-brand-muted">
@@ -43,14 +45,13 @@
 import { useAuth, useAuthStore, useToast, useT, useApiError } from '#imports';
 import { setRemember } from '@/utils/authToken';
 import { rememberReturnTo, takeReturnTo } from '@/utils/returnTo';
-import { usernameErrorKey } from '@/utils/username';
 import { useAnalytics } from '@/composables/useAnalytics';
 
 definePageMeta({ layout: 'auth' });
 
 const route = useRoute();
 const authStore = useAuthStore();
-const { login, register, verifyEmail, resendOtp, updateProfile } = useAuth();
+const { login, register, verifyEmail, resendOtp } = useAuth();
 const toast = useToast();
 const { t } = useT();
 const { apiErrorText } = useApiError();
@@ -60,7 +61,7 @@ useSeo({ title: t('seo.loginTitle'), description: t('seo.loginDesc'), noindex: t
 
 type Tab = 'register' | 'login';
 
-const step = ref<'auth' | 'verify' | 'details'>('auth');
+const step = ref<'auth' | 'verify'>('auth');
 const data = reactive<{ email: string; password: string }>({
     email: '',
     password: '',
@@ -80,22 +81,18 @@ let userActed = false;
 watch(
     () => authStore.isAuthenticated,
     (authed) => {
-        if (authed && !userActed && step.value === 'auth' && !authStore.needsProfile) {
-            navigateTo(takeReturnTo());
+        if (authed && !userActed && step.value === 'auth') {
+            finishAuth();
         }
     },
     { immediate: true },
 );
 
-const showError = (msg: string) => toast.error(t(msg, msg));
-
-const finishAuth = async () => {
-    if (authStore.needsProfile) {
-        step.value = 'details';
-    } else {
-        await navigateTo(takeReturnTo());
-    }
-};
+// Same rule as the Google callback: profile setup (/onboarding) only for a
+// genuinely new account; it returns to the remembered target when done.
+async function finishAuth() {
+    await navigateTo(authStore.needsProfileSetup ? '/onboarding' : takeReturnTo());
+}
 
 async function onAuthSubmit(payload: {
     email: string;
@@ -154,26 +151,6 @@ async function onResend() {
         toast.success(t('auth.otpResent', 'New code sent.'));
     } else if (resendOtp.error.value) {
         toast.error(apiErrorText(resendOtp.error.value));
-    }
-}
-
-async function onDetailsSubmit(payload: { fullName: string; username: string; birthday: string }) {
-    const result = await updateProfile.execute(payload);
-    if (result) {
-        await navigateTo(takeReturnTo());
-        return;
-    }
-    const err = updateProfile.error.value;
-    if (!err) {
-        return;
-    }
-    // The backend answers in English; show username problems in the UI language.
-    if (err.code === 'AUTH_USERNAME_TAKEN') {
-        showError(usernameErrorKey('taken'));
-    } else if (err.code === 'VALIDATION_ERROR' && /username/i.test(err.message)) {
-        showError(usernameErrorKey('invalid_chars'));
-    } else {
-        toast.error(apiErrorText(err));
     }
 }
 </script>

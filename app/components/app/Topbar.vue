@@ -2,9 +2,9 @@
     <header
         class="flex h-[68px] shrink-0 items-center gap-4 border-b border-line bg-bg-surface/80 px-6 backdrop-blur"
     >
-        <div class="flex flex-1 justify-center">
+        <div class="hidden min-w-0 flex-1 justify-center sm:flex">
             <div
-                class="relative w-full max-w-md"
+                class="relative min-w-0 w-full max-w-md"
                 @focusin="searchFocused = true"
                 @focusout="onSearchBlur"
             >
@@ -28,7 +28,7 @@
                     >
                         <span class="min-w-0 flex-1 truncate">{{ d.title }}</span>
                         <span class="shrink-0 text-small text-brand-muted">
-                            {{ t('deck.cardCount').replace('{n}', String(d.cardCount)) }}
+                            {{ t('deck.cardCount', d.cardCount) }}
                         </span>
                     </NuxtLink>
                     <p v-if="!suggestions.length" class="px-3 py-2 text-small text-brand-muted">
@@ -45,7 +45,50 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+            <!-- Phones: the inline box is too narrow for its placeholder, so tap an icon instead. -->
+            <button
+                type="button"
+                class="grid size-10 place-items-center rounded-full text-brand-muted transition-colors hover:bg-brand/20 hover:text-cream sm:hidden"
+                :aria-label="t('topbar.openSearch')"
+                @click="mobileSearchOpen = true"
+            >
+                <Search class="size-5" />
+            </button>
+            <UiModal v-model="mobileSearchOpen" :title="t('topbar.openSearch')" sheet>
+                <UiInputSearch
+                    v-model="search"
+                    :placeholder="t('topbar.search')"
+                    variant="dark"
+                    class="w-full"
+                    @keydown.enter="goToDiscover"
+                />
+                <div v-if="search.trim()" class="mt-3 flex flex-col gap-1">
+                    <NuxtLink
+                        v-for="d in suggestions"
+                        :key="d.id"
+                        :to="`/decks/${d.id}`"
+                        class="flex items-center gap-3 rounded-xl px-3 py-2 text-body text-brand-pale transition-colors hover:bg-brand/20"
+                        @click="closeSearch"
+                    >
+                        <span class="min-w-0 flex-1 truncate">{{ d.title }}</span>
+                        <span class="shrink-0 text-small text-brand-muted">
+                            {{ t('deck.cardCount', d.cardCount) }}
+                        </span>
+                    </NuxtLink>
+                    <p v-if="!suggestions.length" class="px-3 py-2 text-small text-brand-muted">
+                        {{ t('topbar.searchNoMatches').replace('{q}', search.trim()) }}
+                    </p>
+                    <button
+                        type="button"
+                        class="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border-t border-line px-3 py-2 text-small text-lavender transition-colors hover:bg-brand/20"
+                        @click="goToDiscover"
+                    >
+                        {{ t('topbar.searchSeeAll') }}
+                    </button>
+                </div>
+            </UiModal>
+
             <SharedThemeToggle />
 
             <UiPopover align="right">
@@ -110,58 +153,22 @@
                 {{ t('topbar.newDeck') }}
             </UiButton>
 
-            <UiPopover align="right">
-                <template #trigger="{ toggle }">
-                    <button
-                        type="button"
-                        class="rounded-full transition-transform hover:scale-105"
-                        :aria-label="t('topbar.account')"
-                        @click="toggle"
-                    >
-                        <UiAvatar
-                            :name="displayName"
-                            :src="mediaUrl(auth.currentUser?.avatarUrl)"
-                            :size="38"
-                        />
-                    </button>
-                </template>
-                <template #default="{ close }">
-                    <NuxtLink
-                        to="/profile"
-                        class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-body text-brand-pale transition-colors hover:bg-brand/20"
-                        @click="close"
-                    >
-                        <User class="size-4" />
-                        {{ t('topbar.profile') }}
-                    </NuxtLink>
-                    <SharedLanguageSwitcher variant="menu" />
-                    <button
-                        type="button"
-                        class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-body text-brand-pale transition-colors hover:bg-brand/20 disabled:opacity-40"
-                        @click="() => onLogout(close)"
-                    >
-                        <LogOut class="size-4" />
-                        {{ t('nav.signOut') }}
-                    </button>
-                </template>
-            </UiPopover>
+            <AppAccountMenu />
         </div>
     </header>
 </template>
 
 <script setup lang="ts">
-import { Bell, Plus, User, LogOut, Trophy } from 'lucide-vue-next';
-import { useAuth, useAuthStore, useDecks, useToast, useT } from '#imports';
+import { Bell, Plus, Search, Trophy } from 'lucide-vue-next';
+import { useT } from '#imports';
+import { useLibrary } from '@/composables/useLibrary';
 import { useAchievementNotifications } from '@/composables/useAchievementNotifications';
-import { mediaUrl } from '@/utils/media';
 import type { Achievement } from '@/types/achievement';
 
 const search = ref('');
 const searchFocused = ref(false);
-const auth = useAuthStore();
-const { store, fetchList } = useDecks();
-const { logout } = useAuth();
-const toast = useToast();
+const mobileSearchOpen = ref(false);
+const { store: library, fetchAll: fetchLibrary } = useLibrary();
 const { t } = useT();
 const notifications = useAchievementNotifications();
 const unseenAchievements = notifications.unseen;
@@ -178,18 +185,20 @@ const onViewAll = async (close: () => void) => {
     await navigateTo('/profile?tab=achievements');
 };
 
-// Quick matches against the user's own decks; the full search lives on /discover.
+// Quick matches against the library (own + learning decks); the full search
+// lives on /discover.
 const suggestions = computed(() => {
     const q = search.value.trim().toLowerCase();
     if (!q) {
         return [];
     }
-    return store.summaries.filter((d) => d.title.toLowerCase().includes(q)).slice(0, 4);
+    return library.allDecks.filter((d) => d.title.toLowerCase().includes(q)).slice(0, 4);
 });
 const showSuggestions = computed(() => searchFocused.value && search.value.trim().length > 0);
 
 const closeSearch = () => {
     searchFocused.value = false;
+    mobileSearchOpen.value = false;
 };
 
 const onSearchBlur = (e: FocusEvent) => {
@@ -203,28 +212,16 @@ const onSearchBlur = (e: FocusEvent) => {
 
 const goToDiscover = () => {
     const q = search.value.trim();
-    searchFocused.value = false;
+    closeSearch();
     navigateTo(q ? `/discover?q=${encodeURIComponent(q)}` : '/discover');
 };
 
 onMounted(() => {
-    if (!store.summaries.length) {
-        fetchList.execute({ cursor: null, append: false });
-    }
+    if (!useAuthStore().isAuthenticated) return;
+    void fetchLibrary.execute();
     // Catch-up toast/bell for anything unlocked on another device/tab since
     // this device last acked. Done here (not the auth plugin) because it
     // needs useT()/useI18n(), which requires a real component context.
     void notifications.fetchUnseen();
 });
-
-const displayName = computed(
-    () => auth.currentUser?.displayName ?? auth.currentUser?.username ?? '',
-);
-
-const onLogout = async (close: () => void) => {
-    close();
-    await logout.execute();
-    toast.success(t('auth.signedOut'));
-    await navigateTo('/login');
-};
 </script>

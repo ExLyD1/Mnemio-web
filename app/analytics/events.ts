@@ -13,12 +13,17 @@
  * (client) which is typed against this union.
  */
 
+import type { CancelReason } from '@/types/billing';
+import type { Subject } from '@/utils/subjects';
+
 export type Plan = 'free' | 'trial' | 'premium';
 export type StudyModeProp = 'flashcard' | 'multiple_choice' | 'srs';
 export type AiFeature = 'generate_deck' | 'enrich_words' | 'suggestion' | 'deck_from_image';
 export type Grade = 'again' | 'hard' | 'good' | 'easy';
 export type GradeCounts = Partial<Record<Grade, number>>;
-export type CreationSource = 'manual' | 'ai_generated' | 'ai_from_image' | 'imported' | 'copied';
+export type CreationSource =
+    'manual' | 'ai_generated' | 'ai_from_image' | 'ai_chat' | 'anki_import' | 'imported' | 'copied';
+export type OnboardingStepProps = { step_name: string; step_index: number; total_steps: number };
 export type BillingPlanProp = 'monthly' | 'annual';
 export type PaywallContext = 'ai_budget' | 'feature';
 
@@ -28,6 +33,18 @@ export type PaywallContext = 'ai_budget' | 'feature';
  * merged automatically by the client and must never be hand-set here.
  */
 export type AnalyticsEvent =
+    | { name: 'cancel_flow_started'; props: Record<string, never> }
+    | { name: 'cancel_reason_selected'; props: { reason: CancelReason } }
+    | { name: 'cancel_flow_abandoned'; props: { step: number } }
+    | { name: 'pause_offered'; props: Record<string, never> }
+    | { name: 'subscription_paused'; props: { months: number } }
+    | { name: 'subscription_resumed'; props: { from: 'cancelled' | 'paused' } }
+    | { name: 'plan_change_previewed'; props: { to: BillingPlanProp; when: 'now' | 'renewal' } }
+    | { name: 'plan_changed'; props: { to: BillingPlanProp; when: 'now' | 'renewal' } }
+    | { name: 'payment_method_updated'; props: { context: string } }
+    | { name: 'invoice_downloaded'; props: Record<string, never> }
+    | { name: 'checkout_payment_failed'; props: { code: string } }
+    | { name: 'appearance_changed'; props: { setting: 'mascot' | 'palette'; value: string } }
     // ── Lifecycle / acquisition ───────────────────────────────────────────────
     | { name: 'app_opened'; props: { is_authenticated: boolean; entry_path: string } }
     | { name: 'signup_started'; props: { method: 'email' | 'google'; entry_point: string } }
@@ -36,11 +53,15 @@ export type AnalyticsEvent =
           props: { error_code: string };
       }
     // ── Onboarding ────────────────────────────────────────────────────────────
-    | { name: 'onboarding_step_completed'; props: { step: number; step_name: string } }
-    | {
-          name: 'onboarding_completed';
-          props: { interests_count: number; goal?: string; theme?: string };
-      }
+    // Profile setup (/onboarding page: name, username, avatar, goals).
+    | { name: 'profile_setup_completed'; props: { interests_count: number; goal: string } }
+    // "How it works" slides on the dashboard (first run only).
+    | { name: 'onboarding_step_viewed'; props: OnboardingStepProps }
+    | { name: 'onboarding_step_completed'; props: OnboardingStepProps }
+    | { name: 'onboarding_skipped'; props: OnboardingStepProps }
+    | { name: 'onboarding_completed'; props: { cta: 'create_deck' | 'dashboard' } }
+    // A request behind useAsync failed (friction signal; message text is never sent).
+    | { name: 'api_error'; props: { error_code: string; screen: string } }
     // ── Content creation ──────────────────────────────────────────────────────
     | {
           name: 'deck_created';
@@ -50,8 +71,11 @@ export type AnalyticsEvent =
               card_count: number;
               source_language?: string;
               target_language?: string;
-              is_first_deck: boolean;
+              /** Omitted where the client can't know it; first_value_reached is exact. */
+              is_first_deck?: boolean;
               is_public: boolean;
+              /** The subject the server stored (spec 002). */
+              subject?: Subject;
           };
       }
     | {
@@ -60,7 +84,11 @@ export type AnalyticsEvent =
       }
     | {
           name: 'card_added';
-          props: { deck_id: string; method: 'manual' | 'ai_enriched' | 'bulk'; count: number };
+          props: {
+              deck_id: string;
+              method: 'manual' | 'ai' | 'ai_enriched' | 'bulk';
+              count: number;
+          };
       }
     // ── Study / engagement ────────────────────────────────────────────────────
     | {
@@ -72,19 +100,6 @@ export type AnalyticsEvent =
           props: { study_mode: StudyModeProp; deck_id: string; correct: boolean; grade?: Grade };
       }
     | {
-          name: 'study_session_completed';
-          props: {
-              study_mode: StudyModeProp;
-              deck_id: string;
-              cards_reviewed: number;
-              accuracy: number;
-              duration_sec: number;
-              xp_earned: number;
-              streak_after?: number;
-              grades?: GradeCounts;
-          };
-      }
-    | {
           name: 'study_session_abandoned';
           props: {
               study_mode: StudyModeProp;
@@ -93,7 +108,39 @@ export type AnalyticsEvent =
               duration_sec: number;
           };
       }
-    | { name: 'review_due_cleared'; props: { cards_reviewed: number } }
+    | {
+          name: 'review_due_cleared';
+          props: {
+              cards_reviewed: number;
+              // Which /review scope was cleared, and how many decks it touched.
+              scope?: 'all' | 'single' | 'multi';
+              deck_count?: number;
+          };
+      }
+    | {
+          // A review started from the /review hub.
+          name: 'practice_decks_selected';
+          props: {
+              selection_mode: 'single' | 'multi' | 'all';
+              deck_count: number;
+              card_count: number;
+              order?: 'mixed' | 'by_deck';
+          };
+      }
+    | {
+          // A library tab / subject / language chip changed (spec 002).
+          name: 'library_filter_changed';
+          props: {
+              scope: 'all' | 'my' | 'learning';
+              subject: Subject | null;
+              lang: string | null;
+          };
+      }
+    | {
+          name: 'card_suggestion_accepted';
+          props: { kind: 'completion' | 'translation'; source: string };
+      }
+    | { name: 'study_front_side_changed'; props: { front_side: 'term' | 'definition' } }
     // ── AI features ───────────────────────────────────────────────────────────
     | { name: 'ai_feature_viewed'; props: { ai_feature: AiFeature; context: string } }
     | { name: 'ai_feature_started'; props: { ai_feature: AiFeature; context: string } }
@@ -124,9 +171,22 @@ export type AnalyticsEvent =
     | { name: 'streak_broken'; props: { previous_length: number } }
     | { name: 'daily_goal_reached'; props: { goal: number } }
     | { name: 'weekly_goal_reached'; props: { goal: number } }
-    | { name: 'achievement_unlocked'; props: { achievement_id: string } }
     // ── Server-fired (backend repo; defined here so the union is shared) ───────
     | { name: 'account_created'; props: { method: 'email' | 'google' } }
+    | { name: 'login_completed'; props: { method: 'email' | 'google' } }
+    | {
+          name: 'study_session_completed';
+          props: {
+              study_mode: string;
+              deck_id: string;
+              cards_count: number;
+              correct_count: number;
+              duration_sec: number;
+              srs_enabled: boolean;
+              is_review_run: boolean;
+          };
+      }
+    | { name: 'achievement_unlocked'; props: { achievement_key: string } }
     | {
           name: 'first_value_reached';
           props: { milestone: 'first_deck' | 'first_session' | 'first_review' };
@@ -165,7 +225,6 @@ export type PropsFor<N extends EventName> = Extract<AnalyticsEvent, { name: N }>
 export interface UserProps {
     plan: Plan;
     signup_date?: string;
-    acquisition_source?: string;
     app_locale?: string;
     native_language?: string;
     learning_language?: string;
@@ -179,7 +238,6 @@ export interface UserProps {
 export const USER_PROP_KEYS: ReadonlyArray<keyof UserProps> = [
     'plan',
     'signup_date',
-    'acquisition_source',
     'app_locale',
     'native_language',
     'learning_language',
@@ -194,7 +252,9 @@ export const USER_PROP_KEYS: ReadonlyArray<keyof UserProps> = [
  * Mixpanel stays the product source of truth.
  */
 export const GA4_CONVERSION_EVENTS: ReadonlySet<EventName> = new Set([
+    // FE-fired only: server events (account_created, subscription_started) never
+    // pass through here, so listing them did nothing.
     'signup_started',
-    'account_created',
-    'subscription_started',
+    'onboarding_completed',
+    'checkout_started',
 ]);

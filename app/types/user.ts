@@ -1,3 +1,6 @@
+import type { PracticeMode } from '@/types/srs';
+import type { Mascot, Palette } from '@/types/mimi';
+
 export interface User {
     id: string;
     email: string;
@@ -6,6 +9,8 @@ export interface User {
     birthday: string | null;
     avatarUrl: string | null;
     xp: number;
+    /** false = genuinely new user (first-run not finished or skipped). */
+    onboarded: boolean;
     createdAt: string;
 }
 
@@ -19,9 +24,14 @@ export interface ProfileDetails {
 export type ProfileUpdate = Partial<ProfileDetails> & {
     /** Only `null` is accepted — removes the profile photo. */
     avatarUrl?: null;
+    /** Only `true`: first-run finished or skipped. */
+    onboarded?: true;
 };
 
 export interface Preference {
+    mascot: Mascot;
+    palette: Palette;
+    defaultStudyMode: PracticeMode | null;
     interests: string[];
     goal: string | null;
     nativeLanguage: string | null;

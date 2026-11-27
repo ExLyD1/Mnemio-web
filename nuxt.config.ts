@@ -1,3 +1,5 @@
+import { APPEARANCE_INIT_SCRIPT } from './app/utils/appearance';
+
 export default defineNuxtConfig({
     compatibilityDate: '2025-07-15',
     devtools: { enabled: false },
@@ -55,8 +57,19 @@ export default defineNuxtConfig({
     },
 
     app: {
+        // No layoutTransition on purpose: an out-in layout transition sends the
+        // auth → default swap through Vue's delayed Suspense move, which drops the
+        // page outside the layout's <main> (nuxt/nuxt#24632) — after login the
+        // dashboard rendered below the rail until a reload.
         pageTransition: { name: 'page', mode: 'out-in' },
         head: {
+            script: [
+                {
+                    key: 'mnemio-appearance',
+                    innerHTML: APPEARANCE_INIT_SCRIPT,
+                    tagPriority: 'critical',
+                },
+            ],
             // `<html lang>` is set reactively from the active i18n locale in
             // app/plugins/02.schema.ts (so it switches to `uk`); no static lang here.
             // `%s` is the per-page title set via useSeo; the default title below fills
@@ -92,6 +105,7 @@ export default defineNuxtConfig({
             link: [
                 { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
                 {
+                    key: 'favicon-svg',
                     rel: 'icon',
                     type: 'image/svg+xml',
                     href: '/images/brand/mnemio-icon-green-dark.svg',
@@ -141,6 +155,7 @@ export default defineNuxtConfig({
     },
 
     i18n: {
+        vueI18n: './i18n.config.ts',
         defaultLocale: 'en',
         strategy: 'no_prefix',
         locales: [
@@ -186,6 +201,24 @@ export default defineNuxtConfig({
             // 0..1 sampling for the high-volume per-card event (off by default;
             // study_card_answered is otherwise aggregated into the session event).
             analyticsCardSampling: 0,
+
+            // ── Paddle (checkout + localized pricing) ───────────────────────
+            // Client-side token — safe to expose; it can only read prices and open
+            // checkouts. The SERVER-side Paddle API key must never appear here, as
+            // everything under `public` is shipped to the browser.
+            //
+            // Both are intentionally EMPTY by default and have no fallback:
+            // app/composables/usePaddle.ts refuses to initialise (and logs loudly)
+            // unless both are set and agree, so a build can never silently run
+            // against the wrong Paddle account. Sandbox tokens are `test_`-prefixed
+            // and only valid with paddleEnv="sandbox".
+            paddleClientToken: process.env.NUXT_PUBLIC_PADDLE_CLIENT_TOKEN ?? '',
+            // "sandbox" | "production" — no default on purpose.
+            paddleEnv: process.env.NUXT_PUBLIC_PADDLE_ENV ?? '',
+            // Premium price IDs. Environment-scoped like the token: sandbox pri_...
+            // do not exist in production, so these must come from the same account.
+            paddlePriceMonthly: process.env.NUXT_PUBLIC_PADDLE_PRICE_MONTHLY ?? '',
+            paddlePriceAnnual: process.env.NUXT_PUBLIC_PADDLE_PRICE_ANNUAL ?? '',
         },
     },
 
@@ -220,6 +253,7 @@ export default defineNuxtConfig({
         '/onboarding': { ssr: false },
         '/ai': { ssr: false },
         '/settings/**': { ssr: false },
+        '/checkout': { ssr: false },
     },
 
     css: ['~/assets/css/main.css'],

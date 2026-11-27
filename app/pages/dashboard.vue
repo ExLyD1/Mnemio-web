@@ -86,34 +86,44 @@
                         class="flex items-center gap-3 border-b border-line px-5 py-3 transition-colors last:border-b-0 hover:bg-bg-well"
                     >
                         <div
-                            class="h-9 w-2.5 shrink-0 rounded-full"
+                            class="h-9 w-2.5 shrink-0 self-stretch rounded-full"
                             :style="{ background: deck.swatch }"
                         />
                         <div class="min-w-0 flex-1">
-                            <p class="truncate font-display text-base text-cream">
+                            <p class="line-clamp-2 font-display text-base text-cream">
                                 {{ deck.title }}
                             </p>
                             <p class="text-small text-brand-muted">
-                                {{
+                                <span class="whitespace-nowrap">{{
                                     t('dashboard.mastered').replace(
                                         '{pct}',
                                         String(deck.masteredPct),
                                     )
-                                }}
+                                }}</span>
+                                <span
+                                    v-if="deck.due > 0"
+                                    class="whitespace-nowrap font-bold text-purple"
+                                    >· {{ deck.due }} {{ t('dashboard.dueShort') }}</span
+                                >
                             </p>
                         </div>
-                        <div class="flex shrink-0 items-center gap-2">
-                            <span v-if="deck.due > 0" class="text-xs font-bold text-purple"
-                                >{{ deck.due }} {{ t('dashboard.dueShort') }}</span
-                            >
-                            <UiButton
-                                variant="primary"
-                                class="!py-1.5 !text-small"
-                                @click="navigateTo(`/study/${deck.id}`)"
-                            >
-                                {{ t('dashboard.practice') }}
-                            </UiButton>
-                        </div>
+                        <!-- Review = due cards only, so the button matches the "due" count next to it. -->
+                        <UiButton
+                            variant="primary"
+                            class="shrink-0 !py-1.5 !text-small"
+                            @click="
+                                navigateTo({
+                                    path: '/review',
+                                    query: reviewScopeQuery({
+                                        deckIds: [deck.id],
+                                        order: 'mixed',
+                                        mode: null,
+                                    }),
+                                })
+                            "
+                        >
+                            {{ t('dashboard.review') }}
+                        </UiButton>
                     </div>
                     <div class="px-5 py-3">
                         <NuxtLink to="/decks" class="text-small text-lavender hover:underline">
@@ -223,12 +233,15 @@
                 </div>
             </div>
         </div>
+        <!-- First run only (server `onboarded` = false); teleports to body. -->
+        <DashboardHowItWorks />
     </section>
 </template>
 
 <script setup lang="ts">
 import { ArrowRight, Settings } from 'lucide-vue-next';
-import { useAuthStore, useDecks, useT } from '#imports';
+import { useAuthStore, useT } from '#imports';
+import { useLibrary } from '@/composables/useLibrary';
 import { useStats } from '@/composables/useStats';
 import { useAppLocale } from '@/composables/useAppLocale';
 import { useSessionsStore } from '@/stores/sessions';
@@ -242,7 +255,9 @@ import { currentWeekSeries, weekdayShort } from '@/utils/practiceWeek';
 definePageMeta({ layout: 'default' });
 
 const auth = useAuthStore();
-const { store, fetchList } = useDecks();
+// Own decks plus the public decks the user is learning (spec 002).
+const { store: library, fetchAll: fetchLibrary } = useLibrary();
+const decks = computed(() => library.allDecks);
 const stats = useStats();
 const sessions = useSessionsStore();
 const srs = useSrsStore();
@@ -275,7 +290,7 @@ const todayLabel = computed(() =>
 const reviewMins = computed(() => Math.max(1, Math.ceil((dueCount.value * 35) / 60)));
 const topDueDeck = computed(
     () =>
-        store.summaries
+        [...decks.value]
             .filter((d) => d.stats.due > 0)
             .sort((a, b) => b.stats.due - a.stats.due)[0] ?? null,
 );
@@ -286,7 +301,7 @@ const heroSubtitle = computed(() => {
 
 // Up next: decks with due cards, sorted by due desc, max 5
 const upNextDecks = computed(() =>
-    store.summaries
+    [...decks.value]
         .filter((d) => d.stats.due > 0)
         .sort((a, b) => b.stats.due - a.stats.due)
         .slice(0, 5)
@@ -296,7 +311,7 @@ const upNextDecks = computed(() =>
 // Continue studying
 const resumeSession = computed(() => sessions.active ?? sessions.latestIncomplete);
 const resumeDeckTitle = computed(
-    () => store.summaries.find((d) => d.id === resumeSession.value?.deckId)?.title ?? null,
+    () => decks.value.find((d) => d.id === resumeSession.value?.deckId)?.title ?? null,
 );
 
 const onResume = () => {
@@ -325,7 +340,7 @@ const weekGoalPct = computed(() =>
 
 onMounted(async () => {
     await Promise.all([
-        fetchList.execute({ cursor: null, append: false }),
+        fetchLibrary.execute({ force: true }),
         stats.load(),
         stats.loadSeries('30'),
         sessions.hydrate().catch(() => {}),

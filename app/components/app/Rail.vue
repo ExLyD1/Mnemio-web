@@ -99,54 +99,15 @@
                 </NuxtLink>
             </UiTooltip>
 
-            <!-- Library group (expanded only) -->
-            <template v-if="expanded && libraryDecks.length">
-                <p
-                    class="mt-3 px-3 pb-2 text-[11px] font-semibold uppercase tracking-[.18em] text-brand-muted dark:text-cream-faint"
-                >
-                    {{ t('deck.libraryEyebrow') }}
-                </p>
+            <div class="mt-auto pt-4">
+                <BillingPlanBlock v-if="expanded" compact />
                 <NuxtLink
-                    v-for="deck in libraryDecks"
-                    :key="deck.id"
-                    :to="`/decks/${deck.id}`"
-                    class="flex items-center gap-2.5 rounded-lg px-3 py-2 transition-colors hover:bg-brand/15"
-                >
-                    <span class="size-1.5 shrink-0 rounded-full bg-lavender" />
-                    <span class="min-w-0 flex-1 truncate text-[13px] text-cream-dim">
-                        {{ deck.title }}
-                    </span>
-                    <span class="text-[11px] text-brand-muted dark:text-cream-faint"
-                        >{{ deck.masteredPct }}%</span
-                    >
-                </NuxtLink>
-            </template>
-
-            <!-- Mimi — bottom anchor -->
-            <div class="mt-auto">
-                <UiTooltip :content="expanded ? '' : 'Mimi'" side="right">
-                    <NuxtLink
-                        to="/profile"
-                        :aria-label="t('rail.profile')"
-                        class="flex w-full items-center gap-3 rounded-[13px] px-0 transition-colors hover:bg-brand/10"
-                        :class="expanded ? 'h-[54px]' : 'h-11'"
-                    >
-                        <span class="grid w-11 shrink-0 place-items-center">
-                            <img
-                                src="/images/mimi/axolotl.png"
-                                alt=""
-                                class="size-10 object-contain drop-shadow-rail-glyph"
-                            />
-                        </span>
-                        <div
-                            class="whitespace-nowrap transition-opacity duration-[160ms]"
-                            :class="expanded ? 'opacity-100 delay-[100ms]' : 'opacity-0 delay-0'"
-                        >
-                            <p class="text-[13px] font-bold leading-tight text-cream">Mimi</p>
-                            <p class="text-[11px] text-cream-dim">{{ t('rail.profile') }}</p>
-                        </div>
-                    </NuxtLink>
-                </UiTooltip>
+                    v-else-if="!billingStore.notConfigured"
+                    to="/settings/billing"
+                    :aria-label="t('billing.subscription.nav')"
+                    class="grid size-11 place-items-center rounded-2xl hover:bg-bg-surface-2"
+                    ><SharedMimi pose="neutral" :size="40" :bob="false"
+                /></NuxtLink>
             </div>
         </div>
     </aside>
@@ -156,13 +117,12 @@
 import { LayoutGrid, Library, Compass, BarChart3, Bot, Sparkles } from 'lucide-vue-next';
 import { useT } from '@/composables/useT';
 import { useSrsStore } from '@/stores/srs';
-import { useDecksStore } from '@/stores/decks';
 
 const { t } = useT();
 const srs = useSrsStore();
-const decksStore = useDecksStore();
 const route = useRoute();
 const expanded = ref(false);
+const billingStore = useBillingStore();
 
 const dueCount = computed(() => srs.dueCount);
 
@@ -176,11 +136,4 @@ const navLinks = computed(() => [
 
 const isActive = (to: string) =>
     to === '/dashboard' ? route.path === to : route.path === to || route.path.startsWith(to + '/');
-
-const libraryDecks = computed(() =>
-    [...decksStore.summaries]
-        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-        .slice(0, 3)
-        .map((d) => ({ id: d.id, title: d.title, masteredPct: d.stats.masteredPct })),
-);
 </script>

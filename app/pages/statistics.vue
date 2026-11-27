@@ -3,7 +3,6 @@
         <header class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h1 class="font-display text-display-sm text-cream">{{ t('statistics.title') }}</h1>
-                <p class="mt-1 text-body text-cream-dim">{{ t('statistics.subtitle') }}</p>
             </div>
             <UiSegmentedControl v-model="range" :options="rangeOptions" />
         </header>
@@ -164,12 +163,7 @@
                         {{ t('statistics.performance') }}
                     </p>
                     <span v-if="perf?.enoughData" class="text-small font-semibold text-vib-pink">
-                        {{
-                            t('statistics.performanceTop').replace(
-                                '{n}',
-                                String(100 - perf.percentile),
-                            )
-                        }}
+                        {{ t('statistics.performanceTop').replace('{n}', String(perf.percentile)) }}
                     </span>
                 </div>
                 <p class="mb-4 text-small text-brand-muted">{{ t('statistics.performanceSub') }}</p>
@@ -206,9 +200,7 @@
                         <span class="font-semibold text-cream">{{
                             t('statistics.performanceYou').replace('{n}', String(perf.userRecall))
                         }}</span>
-                        <span>{{
-                            t('statistics.performancePeers').replace('{n}', String(perf.sampleSize))
-                        }}</span>
+                        <span>{{ t('statistics.performancePeers', perf.sampleSize) }}</span>
                     </div>
                 </div>
 
@@ -251,7 +243,7 @@
         <div
             class="flex flex-col items-center gap-5 rounded-[20px] border border-line bg-mimi-ambient p-6 text-center sm:flex-row sm:text-left"
         >
-            <SharedMimi :size="96" placement="left" />
+            <SharedMimi pose="point" :size="96" placement="left" />
             <div class="flex-1">
                 <p class="text-eyebrow uppercase text-brand-pale">
                     {{ t('statistics.insightEyebrow') }}
@@ -330,7 +322,7 @@ const range = ref<StatsRange>('30');
 const reviewedSub = computed(() =>
     range.value === 'all'
         ? t('statistics.reviewedSubAll')
-        : t('statistics.reviewedSubRange').replace('{n}', range.value),
+        : t('statistics.reviewedSubRange', Number(range.value)),
 );
 const rangeOptions = computed(() => [
     { value: '7', label: t('statistics.range7') },
@@ -377,12 +369,12 @@ const barHeight = (v: number): string =>
 const trendTooltip = (d: StatsSeriesPoint): string =>
     trendMode.value === 'time'
         ? `${msToMin(d.value)} ${t('statistics.studyTimeUnit')}`
-        : t('statistics.dsCardsReviewed').replace('{n}', String(d.value));
+        : t('statistics.dsCardsReviewed', d.value);
 const trendTotal = computed(() => trendPoints.value.reduce((sum, d) => sum + d.value, 0));
 const trendSummary = computed(() =>
     trendMode.value === 'time'
         ? t('statistics.trendTotalTime').replace('{n}', String(msToMin(trendTotal.value)))
-        : t('statistics.trendTotalCards').replace('{n}', String(trendTotal.value)),
+        : t('statistics.trendTotalCards', trendTotal.value),
 );
 
 // Performance: build the recall-distribution curve from the backend buckets.
@@ -394,7 +386,8 @@ const perfPoints = computed<{ x: number; y: number }[]>(() => {
     if (b.length < 2) return [];
     const maxC = Math.max(1, ...b);
     return b.map((c, i) => ({
-        x: (i / (b.length - 1)) * PERF_W,
+        // Bucket i covers recall [10i, 10i+10), so draw it at its middle to match the "you" marker.
+        x: ((i + 0.5) / b.length) * PERF_W,
         y: PERF_H - 6 - (c / maxC) * (PERF_H - 16),
     }));
 });
@@ -414,7 +407,7 @@ const perfMarkerY = computed(() => {
         const a = pts[i - 1]!;
         const b = pts[i]!;
         if (x <= b.x) {
-            const t = b.x === a.x ? 0 : (x - a.x) / (b.x - a.x);
+            const t = b.x === a.x ? 0 : Math.max(0, (x - a.x) / (b.x - a.x));
             return a.y + (b.y - a.y) * t;
         }
     }

@@ -1,5 +1,5 @@
 import type { Card, Deck } from '@/types/deck';
-import { LANGUAGES } from '@/schemas/deck';
+import { displayLangCode } from '@/utils/subjects';
 
 /**
  * Rich card shown during practice — maps the real backend card fields
@@ -17,12 +17,18 @@ export interface StudyCard {
     example: string;
     exampleTranslation: string;
     audioUrl: string | null;
+    imageUrl: string | null;
+    type: Card['type'];
 }
 
-export const toStudyCard = (card: Card, deck: Deck): StudyCard => {
-    const lang =
-        LANGUAGES.find((l) => l.code === deck.targetLanguage)?.label ??
-        deck.targetLanguage.toUpperCase();
+export type FrontSide = 'term' | 'definition';
+
+/** Which text the unrevealed face shows first; the back always shows both. */
+export const frontTextFor = (c: StudyCard, side: FrontSide): string =>
+    side === 'definition' ? c.meaning : c.word;
+
+export const toStudyCard = (card: Card, deck?: Deck | null): StudyCard => {
+    const lang = displayLangCode(deck?.targetLanguage);
     return {
         id: card.id,
         deckId: card.deckId,
@@ -30,10 +36,12 @@ export const toStudyCard = (card: Card, deck: Deck): StudyCard => {
         reading: card.phonetic,
         meaning: card.definition,
         lang,
-        region: deck.targetLanguage.toUpperCase(),
+        region: displayLangCode(deck?.targetLanguage),
         pos: card.partOfSpeech ?? '',
         example: card.example ?? '',
         exampleTranslation: card.exampleTranslation ?? '',
         audioUrl: card.audioUrl,
+        imageUrl: card.imageUrl,
+        type: card.type,
     };
 };

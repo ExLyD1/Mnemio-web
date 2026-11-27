@@ -36,7 +36,7 @@
                         <UiCategorySelect
                             v-model="category"
                             :options="categoryOptions"
-                            :placeholder="t('deck.category.other')"
+                            :placeholder="t('subject.other')"
                         />
                     </div>
 
@@ -199,6 +199,26 @@
 
                     <AiImageDeckDialog v-model="imageOpen" @created="onImageCreated" />
 
+                    <!-- Import from Anki -->
+                    <div class="rounded-[20px] border border-line bg-bg-surface p-[18px]">
+                        <div class="mb-2 flex items-center gap-2.5">
+                            <Upload class="size-4 text-lavender" />
+                            <p class="text-[14px] font-bold text-cream">{{ t('anki.title') }}</p>
+                        </div>
+                        <p class="mb-3 text-[13px] leading-[1.5] text-cream-dim">
+                            {{ t('anki.createHint') }}
+                        </p>
+                        <button
+                            type="button"
+                            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line px-[18px] py-3 text-[14px] font-semibold text-cream transition-colors hover:border-lavender hover:text-lavender"
+                            @click="ankiOpen = true"
+                        >
+                            {{ t('anki.file') }}
+                        </button>
+                    </div>
+
+                    <DeckAnkiImportDialog v-model="ankiOpen" />
+
                     <!-- Privacy -->
                     <div>
                         <p class="flabel">{{ t('deck.privacy') }}</p>
@@ -280,7 +300,7 @@
                         v-if="!messages.length && !generating"
                         class="flex flex-col items-center gap-3 py-8 text-center"
                     >
-                        <SharedMimi :size="56" />
+                        <SharedMimi pose="wave" :size="72" />
                         <p class="text-small text-cream-dim">{{ t('deck.aiGreeting') }}</p>
                     </div>
 
@@ -320,12 +340,7 @@
                                     </span>
                                 </div>
                                 <p class="mb-3 text-[11px] text-cream-faint">
-                                    {{
-                                        t('deck.cardCount').replace(
-                                            '{n}',
-                                            String(msg.data.cards.length),
-                                        )
-                                    }}
+                                    {{ t('deck.cardCount', msg.data.cards.length) }}
                                 </p>
                                 <ul class="mb-3 flex flex-col gap-1">
                                     <li
@@ -440,7 +455,7 @@
 </template>
 
 <script setup lang="ts">
-import { Sparkles, Layers, X, ArrowUp, ArrowRight, ImagePlus } from 'lucide-vue-next';
+import { Sparkles, Layers, X, ArrowUp, ArrowRight, ImagePlus, Upload } from 'lucide-vue-next';
 import { useDecks, useToast, useT } from '#imports';
 import * as aiApi from '@/api/ai';
 import type { AiDeckDraft } from '@/api/ai';
@@ -450,8 +465,8 @@ import { useAchievementNotifications } from '@/composables/useAchievementNotific
 import { useDecksStore } from '@/stores/decks';
 import { useLanguageName } from '@/composables/useLanguageName';
 import type { DeckInput } from '@/types/deck';
-import { DECK_CATEGORIES, normCategory } from '@/utils/deckCategories';
-import type { DeckCategory } from '@/utils/deckCategories';
+import { useTaxonomy } from '@/composables/useTaxonomy';
+import { isSubject, subjectLabel, suggestSubject, type Subject } from '@/utils/subjects';
 
 definePageMeta({ layout: 'default' });
 
@@ -491,7 +506,14 @@ useSeo({ title: t('seo.deckCreateTitle'), description: t('seo.appDesc'), noindex
 
 // Form state
 const title = ref('');
-const category = ref<DeckCategory>('other');
+// Suggested from the languages (C1) until the user picks one themselves.
+const pickedCategory = ref<Subject | null>(null);
+const category = computed<Subject>({
+    get: () => pickedCategory.value ?? suggestSubject(sourceLanguage.value, targetLanguage.value),
+    set: (v) => {
+        pickedCategory.value = v;
+    },
+});
 const description = ref('');
 const sourceLanguage = ref('en');
 const targetLanguage = ref('es');
@@ -499,10 +521,11 @@ const cardType = ref<'basic' | 'cloze' | 'image'>('basic');
 const coverColor = ref(COVER_SWATCHES[0]);
 const isPublic = ref(true);
 
-const categoryOptions = DECK_CATEGORIES.map((cat) => ({
-    value: cat,
-    label: t(`deck.category.${cat}`),
-}));
+const taxonomy = useTaxonomy();
+const categoryOptions = computed(() =>
+    taxonomy.subjects.value.map((slug) => ({ value: slug, label: subjectLabel(t, slug) })),
+);
+onMounted(() => void taxonomy.ensure());
 
 const { name: labelForLang, options: languageOptions } = useLanguageName();
 const frontLangLabel = computed(() => labelForLang(targetLanguage.value));
@@ -519,6 +542,7 @@ const cardTypes = computed<{ value: 'basic' | 'cloze' | 'image'; label: string; 
 // Chat / panel state
 const mimiOpen = ref(false);
 const imageOpen = ref(false);
+const ankiOpen = ref(false);
 const onImageCreated = (deckId: string) => navigateTo(`/decks/${deckId}`);
 const chatBodyEl = ref<HTMLElement | null>(null);
 const messages = ref<ChatMsg[]>([]);
@@ -554,22 +578,27 @@ const validate = (): boolean => {
     return true;
 };
 
-const trackDeckCreated = (deckId: string, source: 'manual' | 'ai_generated', cards: number) =>
+const trackDeckCreated = (
+    deck: { id: string; subject: Subject },
+    source: 'manual' | 'ai_generated',
+    cards: number,
+) =>
     analytics.track('deck_created', {
-        deck_id: deckId,
+        deck_id: deck.id,
         creation_source: source,
         card_count: cards,
         source_language: sourceLanguage.value,
         target_language: targetLanguage.value,
         is_first_deck: isFirstDeck(),
         is_public: isPublic.value,
+        subject: deck.subject,
     });
 
 const onCreateEmpty = async () => {
     if (!validate()) return;
     const deck = await create.execute(buildInput());
     if (deck) {
-        trackDeckCreated(deck.id, 'manual', 0);
+        trackDeckCreated(deck, 'manual', 0);
         toast.success(t('deck.created'));
         await navigateTo(`/decks/${deck.id}`);
     }
@@ -579,7 +608,7 @@ const onCreateAndAdd = async () => {
     if (!validate()) return;
     const deck = await create.execute(buildInput());
     if (deck) {
-        trackDeckCreated(deck.id, 'manual', 0);
+        trackDeckCreated(deck, 'manual', 0);
         toast.success(t('deck.created'));
         await navigateTo(`/decks/${deck.id}/cards/add`);
     }
@@ -657,7 +686,7 @@ const onAccept = async (d: AiDeckDraft) => {
             description: d.description,
             sourceLanguage: d.sourceLanguage,
             targetLanguage: d.targetLanguage,
-            subject: normCategory(d.subject),
+            ...(isSubject(d.subject) ? { subject: d.subject } : {}),
             glyph: d.glyph ?? null,
         });
         if (!deck) throw new Error('create failed');
@@ -682,6 +711,7 @@ const onAccept = async (d: AiDeckDraft) => {
             target_language: d.targetLanguage,
             is_first_deck: isFirstDeck(),
             is_public: false,
+            subject: deck.subject,
         });
         toast.success(t('deck.aiCreated'));
         notifications.announce(newAchievements);

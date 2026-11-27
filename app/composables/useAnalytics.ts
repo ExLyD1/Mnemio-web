@@ -69,6 +69,14 @@ export const useAnalytics = () => {
     };
 
     const track = <N extends EventName>(name: N, props: PropsFor<N>) => {
+        // Before onNuxtReady the SDK isn't loaded yet: queue (bounded) instead of
+        // dropping, so e.g. the first onboarding slide view on a reload counts.
+        if (analyticsState.enabled && !analyticsState.mp) {
+            if (analyticsState.pending.length < 50) {
+                analyticsState.pending.push({ name, props });
+            }
+            return;
+        }
         withMp((mp) => {
             // Attach the send callback only when logging so production keeps its
             // normal batched delivery untouched.
@@ -114,6 +122,14 @@ export const useAnalytics = () => {
     const identify = (userId: string) => {
         withMp((mp) => {
             mp.identify(userId);
+            // Tie acquisition to the person: first touch never overwritten,
+            // last touch kept current.
+            if (Object.keys(analyticsState.profileOnce).length) {
+                mp.people.set_once(analyticsState.profileOnce);
+            }
+            if (Object.keys(analyticsState.profileLatest).length) {
+                mp.people.set(analyticsState.profileLatest);
+            }
             log(`Identified ${userId}`);
         });
     };
@@ -139,12 +155,14 @@ export const useAnalytics = () => {
         withMp((mp) => {
             // reset() gives Mixpanel a fresh anonymous $device_id (the right way to
             // dissociate on logout). Mint a matching new anonymous_id and re-attach
-            // it as a super-prop, since reset() cleared registered props.
+            // it as a super-prop, since reset() cleared registered props — and put
+            // back the boot props (platform, locale, attribution) too.
             mp.reset();
             const anonId = rotateAnonId();
-            if (anonId) {
-                mp.register({ anonymous_id: anonId });
-            }
+            mp.register({
+                ...analyticsState.baseProps,
+                ...(anonId ? { anonymous_id: anonId } : {}),
+            });
         });
     };
 
@@ -159,5 +177,22 @@ export const useAnalytics = () => {
         });
     };
 
-    return { track, trackPageview, identify, setUserProps, registerSuper, reset, flush };
+    // Send what was queued before the SDK loaded. Call once super-props and
+    // identity are set so the queued events carry them.
+    const flushPending = () => {
+        for (const e of analyticsState.pending.splice(0)) {
+            track(e.name as EventName, e.props as never);
+        }
+    };
+
+    return {
+        track,
+        trackPageview,
+        identify,
+        setUserProps,
+        registerSuper,
+        reset,
+        flush,
+        flushPending,
+    };
 };

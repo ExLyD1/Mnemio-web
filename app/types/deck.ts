@@ -1,3 +1,5 @@
+import type { Subject } from '@/utils/subjects';
+
 export type CardDifficulty = 'easy' | 'medium' | 'hard';
 export type CardType = 'basic' | 'cloze' | 'image';
 
@@ -40,10 +42,13 @@ export interface Deck {
     isPublic: boolean;
     coverColor: string | null;
     glyph: string | null;
-    subject: string | null;
+    // One of the 12 fixed subjects (spec 002), always set by the server.
+    subject: Subject;
     featured: boolean;
     copyCount: number;
     sourceDeckId: string | null;
+    // Set for decks created by an .apkg import.
+    importedFrom?: 'anki' | null;
     stats: DeckStats;
     cards: Card[];
     createdAt: string;
@@ -62,7 +67,7 @@ export interface DeckInput {
     isPublic?: boolean;
     coverColor?: string | null;
     glyph?: string | null;
-    subject?: string | null;
+    subject?: Subject;
 }
 
 export interface CardInput {
@@ -107,6 +112,9 @@ export interface DeckCardVM {
     swatch: string;
     favorite?: boolean;
     author?: string;
+    /** false = someone else's deck the user is learning (library). */
+    isOwner?: boolean;
     copies?: number;
     reviewed?: number;
+    fromAnki?: boolean;
 }

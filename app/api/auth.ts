@@ -14,6 +14,7 @@ interface BackendUser {
     birthday: string | null;
     avatarUrl?: string | null;
     emailVerified?: boolean;
+    onboarded?: boolean;
     role?: 'user' | 'admin';
     xp?: number;
     streak?: number;
@@ -51,6 +52,9 @@ const toUser = (u: BackendUser): User => ({
     birthday: u.birthday,
     avatarUrl: u.avatarUrl ?? null,
     xp: u.xp ?? 0,
+    // Missing (older backend) = treat as onboarded: never show first-run to a
+    // returning user by mistake.
+    onboarded: u.onboarded ?? true,
     createdAt: u.createdAt,
 });
 
@@ -166,7 +170,7 @@ export type UpdateProfileResult = Omit<MeResult, 'plan'>;
 
 export const updateProfile = async (details: ProfileUpdate): Promise<UpdateProfileResult> => {
     // Send only the provided, non-empty fields — PATCH /users/me accepts any subset.
-    const body: Record<string, string | null> = {};
+    const body: Record<string, string | boolean | null> = {};
     if (details.fullName) {
         body.fullName = details.fullName;
     }
@@ -178,6 +182,9 @@ export const updateProfile = async (details: ProfileUpdate): Promise<UpdateProfi
     }
     if (details.avatarUrl === null) {
         body.avatarUrl = null;
+    }
+    if (details.onboarded) {
+        body.onboarded = true;
     }
     const res = await http<UpdateProfileResponse>('/users/me', { method: 'PATCH', body });
     return { user: toUser(res.user), needsProfile: res.needsProfile };

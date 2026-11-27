@@ -1,7 +1,8 @@
 import { defineStore, ref, computed } from '#imports';
 import * as sessionsApi from '@/api/sessions';
-import type { SessionPatch } from '@/api/sessions';
+import type { SessionPatch, SessionSnapshot } from '@/api/sessions';
 import { useAchievementNotifications } from '@/composables/useAchievementNotifications';
+import { useLibraryStore } from '@/stores/library';
 import type { StudyMode, StudySession } from '@/types/session';
 
 export const useSessionsStore = defineStore('sessions', () => {
@@ -11,6 +12,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     // Grabbed once at store setup (valid Vue/i18n context) and reused inside
     // `complete()` after its await — see useAchievementNotifications.ts.
     const notifications = useAchievementNotifications();
+    const library = useLibraryStore();
 
     const latestIncomplete = computed(() => incomplete.value[0] ?? null);
 
@@ -24,6 +26,7 @@ export const useSessionsStore = defineStore('sessions', () => {
         mode: StudyMode;
         cardIds?: string[];
         srsEnabled?: boolean;
+        runId?: string;
     }) => {
         const replaced = active.value;
         const session = await sessionsApi.startSession({
@@ -31,6 +34,7 @@ export const useSessionsStore = defineStore('sessions', () => {
             mode: input.mode,
             cardIds: input.cardIds,
             srsEnabled: input.srsEnabled,
+            runId: input.runId,
         });
         active.value = session;
         if (replaced) {
@@ -48,15 +52,19 @@ export const useSessionsStore = defineStore('sessions', () => {
         return updated;
     };
 
-    const complete = async (_xpAwarded?: number) => {
+    // `snapshot` writes the final tally in the completing request (review runs).
+    const complete = async (snapshot?: SessionSnapshot) => {
         if (!active.value) {
             return null;
         }
         const { session: ended, newAchievements } = await sessionsApi.completeSession(
             active.value.id,
+            snapshot,
         );
         active.value = null;
         lastCompleted.value = ended;
+        // Studying re-sorts the library (and may add a Learning deck).
+        library.invalidate();
         notifications.announce(newAchievements);
         return ended;
     };
