@@ -3,16 +3,14 @@ import { useAnalytics } from '@/composables/useAnalytics';
 import { usePaddle } from '@/composables/usePaddle';
 import { useBillingStore } from '@/stores/billing';
 import { useAuthStore } from '@/stores/auth';
-import { PLANS } from '@/data/plans';
+import { usePremiumPriceIds } from '@/data/plans';
 import { sanitizeNext } from '@/utils/returnTo';
 import type { BillingPlan, CancelInput, ChangeInput } from '@/types/billing';
 import type { PaddleEventData, CheckoutEventsData } from '@paddle/paddle-js';
 
-export const premiumPriceId = (plan: BillingPlan): string | undefined =>
-    PLANS.find((p) => p.id === 'premium')?.priceId?.[plan === 'annual' ? 'year' : 'month'];
-
 export const useBilling = () => {
     const billingStore = useBillingStore();
+    const priceIds = usePremiumPriceIds();
     const analytics = useAnalytics();
     const auth = useAuthStore();
     const colorMode = useColorMode();
@@ -123,7 +121,7 @@ export const useBilling = () => {
             if (!instance) {
                 throw new Error('BILLING_PADDLE_UNAVAILABLE');
             }
-            const priceId = options.plan ? premiumPriceId(options.plan) : undefined;
+            const priceId = options.plan ? priceIds[options.plan] : undefined;
             if (!options.transactionId && !priceId) {
                 throw new Error('BILLING_PRICE_NOT_CONFIGURED');
             }
@@ -160,7 +158,7 @@ export const useBilling = () => {
         },
     );
     const updateItems = useAsync(async (plan: BillingPlan) => {
-        const priceId = premiumPriceId(plan);
+        const priceId = priceIds[plan];
         if (!paddle.value || !priceId || !checkoutReady.value) {
             throw new Error('BILLING_PADDLE_UNAVAILABLE');
         }

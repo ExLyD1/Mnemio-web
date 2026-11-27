@@ -72,22 +72,22 @@
                 <!-- Price. For paid plans this is Paddle's own formatted total for
                      the visitor's country — never reformatted, never recomputed. -->
                 <p class="mt-2 font-display text-h1 text-cream">
-                    <template v-if="!plan.priceId">{{ t('pricing.freePrice') }}</template>
+                    <template v-if="plan.id === 'free'">{{ t('pricing.freePrice') }}</template>
                     <span v-else-if="priceFor(plan)">{{ priceFor(plan) }}</span>
                     <span v-else class="text-cream-dim/50">···</span>
                 </p>
                 <p class="text-small text-cream-dim">
-                    <template v-if="plan.priceId">
+                    <template v-if="plan.id === 'premium'">
                         /
                         {{ billingCycle === 'annual' ? t('pricing.annual') : t('pricing.monthly') }}
                     </template>
                     <template v-else>&nbsp;</template>
                 </p>
-                <p v-if="plan.priceId && vatLine" class="text-small text-cream-dim">
+                <p v-if="plan.id === 'premium' && vatLine" class="text-small text-cream-dim">
                     {{ t('pricing.plusVat') }} · {{ vatLine }}
                 </p>
                 <p class="min-h-5 text-small font-semibold text-brand-bright">
-                    <template v-if="plan.priceId && billingCycle === 'annual'">
+                    <template v-if="plan.id === 'premium' && billingCycle === 'annual'">
                         {{ t('pricing.annualNote') }}
                     </template>
                 </p>
@@ -108,7 +108,7 @@
                 <!-- CTA -->
                 <div class="mt-8">
                     <!-- Free plan: nothing to buy -->
-                    <UiButton v-if="!plan.priceId" variant="ghost" class="w-full" disabled>
+                    <UiButton v-if="plan.id === 'free'" variant="ghost" class="w-full" disabled>
                         {{ t(plan.nameKey) }}
                     </UiButton>
                     <!-- Already premium -->
@@ -198,7 +198,7 @@ import { useHead, useSiteConfig } from '#imports';
 import { useAuthStore } from '@/stores/auth';
 import { useBilling } from '@/composables/useBilling';
 import { useT } from '@/composables/useT';
-import { PLANS, TRIAL_DAYS, type Plan } from '@/data/plans';
+import { PLANS, TRIAL_DAYS, usePremiumPriceIds, type Plan } from '@/data/plans';
 
 definePageMeta({ layout: 'default' });
 
@@ -264,10 +264,9 @@ const priceError = ref(false);
 
 // Both intervals come back in one PricePreview call, so the toggle is a map
 // lookup — it never triggers a re-fetch.
+const priceIds = usePremiumPriceIds();
 const priceFor = (plan: Plan): string | undefined =>
-    plan.priceId
-        ? prices.value[billingCycle.value === 'annual' ? plan.priceId.year : plan.priceId.month]
-        : undefined;
+    plan.id === 'premium' ? prices.value[priceIds[billingCycle.value]] : undefined;
 
 const vatLine = computed(() => premiumPrices.inclVat(billingCycle.value));
 

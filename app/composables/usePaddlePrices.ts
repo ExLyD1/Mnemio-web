@@ -1,6 +1,6 @@
 import type { Paddle, PricePreviewParams, PricePreviewResponse } from '@paddle/paddle-js';
 import { ref, watch, type Ref } from '#imports';
-import { ALL_PRICE_IDS, TAX_INCLUSIVE_COUNTRIES } from '@/data/plans';
+import { TAX_INCLUSIVE_COUNTRIES, usePremiumPriceIds } from '@/data/plans';
 import type { Money } from '@/types/billing';
 import { fromMinorUnits } from '@/utils/format';
 
@@ -46,11 +46,20 @@ export const usePaddlePrices = (
     const loading = ref(true);
     const error = ref(false);
 
+    const priceIds = Object.values(usePremiumPriceIds());
     const countryRef = typeof country === 'object' && country !== null ? country : ref(country);
 
     const fetchPrices = async () => {
         const instance = paddle.value;
-        if (!instance || ALL_PRICE_IDS.length === 0) {
+        if (!instance) {
+            return;
+        }
+        if (priceIds.some((id) => !id)) {
+            console.error(
+                '[paddle] NUXT_PUBLIC_PADDLE_PRICE_MONTHLY and NUXT_PUBLIC_PADDLE_PRICE_ANNUAL must both be set.',
+            );
+            error.value = true;
+            loading.value = false;
             return;
         }
 
@@ -59,7 +68,7 @@ export const usePaddlePrices = (
         try {
             const cc = countryRef.value;
             const params = {
-                items: ALL_PRICE_IDS.map((priceId) => ({ priceId, quantity: 1 })),
+                items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
                 ...(cc ? { address: { countryCode: cc } } : {}),
             } as PricePreviewParams;
 

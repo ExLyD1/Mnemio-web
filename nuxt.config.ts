@@ -215,6 +215,10 @@ export default defineNuxtConfig({
             paddleClientToken: process.env.NUXT_PUBLIC_PADDLE_CLIENT_TOKEN ?? '',
             // "sandbox" | "production" — no default on purpose.
             paddleEnv: process.env.NUXT_PUBLIC_PADDLE_ENV ?? '',
+            // Premium price IDs. Environment-scoped like the token: sandbox pri_...
+            // do not exist in production, so these must come from the same account.
+            paddlePriceMonthly: process.env.NUXT_PUBLIC_PADDLE_PRICE_MONTHLY ?? '',
+            paddlePriceAnnual: process.env.NUXT_PUBLIC_PADDLE_PRICE_ANNUAL ?? '',
         },
     },
 

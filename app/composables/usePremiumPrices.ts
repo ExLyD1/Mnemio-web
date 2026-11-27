@@ -1,22 +1,22 @@
 import { formatMoney } from '@/utils/format';
-import { premiumPriceId } from '@/composables/useBilling';
+import { usePremiumPriceIds } from '@/data/plans';
 
 export const usePremiumPrices = () => {
     const { paddle, load, failed } = usePaddle();
+    const priceIds = usePremiumPriceIds();
     const country = useGeoCountry();
     const preview = usePaddlePrices(paddle, country);
     const { current } = useAppLocale();
     const { t } = useT();
-    const amount = (plan: 'monthly' | 'annual') =>
-        preview.amounts.value[premiumPriceId(plan) ?? ''];
+    const amount = (plan: 'monthly' | 'annual') => preview.amounts.value[priceIds[plan]];
     const price = (plan: 'monthly' | 'annual') => {
-        const id = premiumPriceId(plan) ?? '';
+        const id = priceIds[plan];
         const base = preview.prices.value[id] ?? '—';
         return preview.plusVat.value[id] ? `${base} ${t('pricing.plusVat')}` : base;
     };
     /** "$9.60 incl. VAT" when the shown price is before VAT, else ''. */
     const inclVat = (plan: 'monthly' | 'annual') => {
-        const id = premiumPriceId(plan) ?? '';
+        const id = priceIds[plan];
         const gross = preview.gross.value[id];
         return preview.plusVat.value[id] && gross
             ? t('pricing.inclVat').replace('{price}', gross)
