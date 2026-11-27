@@ -57,10 +57,11 @@ export default defineNuxtConfig({
     },
 
     app: {
+        // No layoutTransition on purpose: an out-in layout transition sends the
+        // auth → default swap through Vue's delayed Suspense move, which drops the
+        // page outside the layout's <main> (nuxt/nuxt#24632) — after login the
+        // dashboard rendered below the rail until a reload.
         pageTransition: { name: 'page', mode: 'out-in' },
-        // Nuxt skips the page transition when the layout changes (e.g. study → default),
-        // so the same fade is applied at the layout level too.
-        layoutTransition: { name: 'page', mode: 'out-in' },
         head: {
             script: [
                 {

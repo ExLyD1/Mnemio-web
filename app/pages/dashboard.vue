@@ -233,6 +233,8 @@
                 </div>
             </div>
         </div>
+        <!-- First run only (server `onboarded` = false); teleports to body. -->
+        <DashboardHowItWorks />
     </section>
 </template>
 

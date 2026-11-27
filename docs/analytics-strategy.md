@@ -153,18 +153,22 @@ This funnel answers Q12–14: segment by `ai_feature` to find the **strongest pa
 
 ## 5. Event Taxonomy (Mixpanel)
 
-Properties are deliberate: each one exists so a growth analyst can **segment a funnel or cohort** by it. Global super-properties attached to **every** event: `plan` (free/trial/premium), `is_authenticated`, `app_locale` (en/uk), `platform`, `acquisition_source`, `days_since_signup`.
+Properties are deliberate: each one exists so a growth analyst can **segment a funnel or cohort** by it. Global super-properties attached to **every** event: `plan` (free/trial/premium), `is_authenticated`, `app_locale` (en/uk), `platform`, `first_*` / `last_*` attribution (utm, channel, landing path — see §8), `days_since_signup`.
 
 ### A. Acquisition & Onboarding
 
-| Event                       | Business meaning                         | Key properties                                                                                                     | Priority |
-| --------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- |
-| `signup_started`            | User intent to create an account         | `method` (email/google), `entry_point` (home/deck/blog/pricing/paywall), `source`, `utm_*`                         | **P0**   |
-| `signup_email_submitted`    | Email captured; entered the OTP gate     | `method`                                                                                                           | P1       |
-| `email_verification_failed` | OTP friction (a top early drop-off)      | `attempt_number`, `reason` (expired/invalid/resend)                                                                | P1       |
-| `account_created`           | New account exists (post-verify)         | `method`, `signup_source`                                                                                          | **P0**   |
-| `onboarding_step_completed` | Progress through onboarding              | `step` (profile/interests/goal), `step_index`                                                                      | P1       |
-| `onboarding_completed`      | Finished onboarding with intent captured | `interests[]`, `daily_goal_tier` (casual/steady/serious), `learning_language`, `native_language`, `skipped` (bool) | **P0**   |
+| Event                       | Business meaning                                                                  | Key properties                                                                             | Priority |
+| --------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------- |
+| `signup_started`            | User intent to create an account                                                  | `method` (email/google), `entry_point` (home/deck/blog/pricing/paywall), `source`, `utm_*` | **P0**   |
+| `signup_email_submitted`    | Email captured; entered the OTP gate                                              | `method`                                                                                   | P1       |
+| `email_verification_failed` | OTP friction (a top early drop-off)                                               | `attempt_number`, `reason` (expired/invalid/resend)                                        | P1       |
+| `account_created`           | New account exists (post-verify) — **the "signup completed" event**, server-fired | `method` (email/google)                                                                    | **P0**   |
+| `login_completed`           | Returning user signed in (server; never for a new account)                        | `method` (email/google)                                                                    | **P0**   |
+| `profile_setup_completed`   | New user finished /onboarding (profile + goals)                                   | `interests_count`, `goal`                                                                  | P1       |
+| `onboarding_step_viewed`    | "How it works" slide shown (dashboard, first run)                                 | `step_name` (add_words/ai_builds_deck/practice_srs), `step_index`, `total_steps`           | P1       |
+| `onboarding_step_completed` | "How it works" slide done (Next)                                                  | same                                                                                       | P1       |
+| `onboarding_skipped`        | Skipped "how it works"                                                            | same (the slide they left on)                                                              | P1       |
+| `onboarding_completed`      | Finished "how it works"                                                           | `cta` (create_deck/dashboard)                                                              | **P0**   |
 
 ### B. Activation
 
@@ -230,7 +234,7 @@ Persistent attributes for cohorting (set on signup; updated on change). These po
 
 **Identity / acquisition**
 
-- `signup_date`, `acquisition_source`, `acquisition_channel` (organic/seo_content/discover/referral/direct/paid), `first_utm_source/medium/campaign`, `signup_method` (email/google), `signup_entry_point`.
+- `signup_date`, `first_channel` / `last_channel` (see §8), `first_utm_source/medium/campaign` / `last_utm_*`, `signup_method` (email/google), `signup_entry_point`.
 
 **Profile / intent**
 
@@ -264,9 +268,44 @@ Persistent attributes for cohorting (set on signup; updated on change). These po
 
 **Monetization** 8. **Cap-hitters, not converted** — `lifetime_ai_caps_hit ≥ 1`, `plan = free` (the hottest conversion segment — Q13). 9. **Paywall-bounced** — `paywall_viewed ≥ 1`, no `checkout_started` (offer/price objection cohort). 10. **Trial users (live)** — `subscription_status = trialing` → trial-conversion nurture; split by in-trial AI usage. 11. **Activated-but-never-hit-AI** — engaged free users who never used an AI feature → "they don't know the paid value exists" segment (Q12/feature-discovery problem). 12. **Churned-after-paywall / cancelled** — converted then cancelled, by tenure → churn-reason analysis.
 
-**Referral / virality** 13. **Public-deck publishers** — `lifetime_public_decks ≥ 1` → measure copies/signups they generate. 14. **Discover-origin users** — `acquisition_source = discover` → do copied-deck signups retain vs other channels (Q17–18).
+**Referral / virality** 13. **Public-deck publishers** — `lifetime_public_decks ≥ 1` → measure copies/signups they generate. 14. **Discover-origin users** — `first_landing_path` starts with `/discover` → do copied-deck signups retain vs other channels (Q17–18).
 
 ---
+
+## 8. Attribution & UTM links (implemented)
+
+Code: `app/utils/attribution.ts`, captured synchronously in `plugins/03.analytics.client.ts`
+(before the auth middleware can redirect and drop the query). Mixpanel only — nothing is
+stored in our database. One localStorage key, `mnemio:attribution` = `{ first, last }`.
+
+- **first** = first meaningful touch (UTM or external referrer). A "direct" first is upgraded
+  once. Never overwritten after that. **last** = latest meaningful touch; an empty visit never
+  overwrites it.
+- Super-props on every FE event: `first_utm_*`, `first_ref`, `first_channel`,
+  `first_landing_path`, `first_referring_domain`, `last_utm_*`, `last_ref`, `last_channel`.
+  (Mixpanel's own `utm_*` stay untouched — they describe the current page view.)
+- Profile on every `identify`: `first_*` via `set_once`, `last_*` via `set`. Server events
+  (`account_created`, `subscription_started`, …) are broken down by these profile props.
+- `channel`: medium `dm|outreach|message|email|cold` → `outreach`; `social|post|story|bio|reel|comment|profile`
+  → `social`; `cpc|ppc|paid|ads` → `paid`; other UTM/`ref` → `campaign`; search referrer →
+  `organic_search`; social-site referrer → `social`; other referrer → `referral`; else `direct`.
+- Values are lowercased. Google sign-in, Paddle and our own subdomains are not referrers.
+
+**Link convention** (keep values lowercase, no spaces):
+
+| Param          | Values                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `utm_source`   | `telegram`, `instagram`, `threads`, `olx`, `buki`, `linkedin`                                                 |
+| `utm_medium`   | `dm` (cold message), `post`, `story`, `bio`, `comment`                                                        |
+| `utm_campaign` | `tutors_2026_11` (audience + month)                                                                           |
+| `utm_content`  | `variant_a` / `variant_b` (A/B message)                                                                       |
+| `ref`          | optional opaque code (e.g. `t017`) mapped only in your own tracking table — **never a name or handle** (GDPR) |
+
+Example: `https://mnemio.xyz/?utm_source=telegram&utm_medium=dm&utm_campaign=tutors_2026_11&utm_content=variant_a`
+
+**Key reports:** funnel `app_opened → signup_started → account_created → onboarding_completed →
+first_value_reached(first_deck) → study_session_completed`, broken down by `first_channel` /
+`first_utm_source`; retention on `study_session_completed` by `first_channel`.
 
 ## Cross-cutting Open Questions (flagged, not assumed)
 

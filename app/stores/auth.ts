@@ -30,6 +30,12 @@ export const useAuthStore = defineStore('auth', () => {
     const needsProfile = computed(
         () => !!user.value && (!user.value.username || !user.value.displayName),
     );
+    // The one first-run routing rule (login, email verify, Google callback):
+    // only a genuinely new user (server `onboarded` = false) sees profile setup.
+    // A returning user with a missing username goes straight in.
+    const needsProfileSetup = computed(
+        () => !!user.value && !user.value.onboarded && needsProfile.value,
+    );
     const isPremium = computed(() => plan.value === 'premium');
 
     const setSession = (u: User, token: string, p: 'free' | 'premium' = 'free') => {
@@ -150,6 +156,16 @@ export const useAuthStore = defineStore('auth', () => {
         return result.user;
     };
 
+    // First-run finished or skipped. Flip locally first so nothing shows twice;
+    // if the PATCH fails, the slides just show once more next session.
+    const markOnboarded = () => {
+        if (!user.value || user.value.onboarded) {
+            return;
+        }
+        user.value = { ...user.value, onboarded: true };
+        apiUpdateProfile({ onboarded: true }).catch(() => {});
+    };
+
     return {
         user,
         accessToken,
@@ -158,6 +174,8 @@ export const useAuthStore = defineStore('auth', () => {
         isAuthenticated,
         currentUser,
         needsProfile,
+        needsProfileSetup,
+        markOnboarded,
         isPremium,
         hydrate,
         register,

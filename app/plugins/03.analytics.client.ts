@@ -12,47 +12,7 @@ import { useAuthStore } from '@/stores/auth';
 import { analyticsState, loadMixpanel } from '@/analytics/client';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { getAnonId } from '@/utils/anonId';
-
-const ATTRIBUTION_KEY = 'mnemio:attribution';
-const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const;
-
-interface Attribution {
-    referrer?: string;
-    landing_path?: string;
-    captured_at?: string;
-    [utm: string]: string | undefined;
-}
-
-/** First-touch attribution: capture once, persist, reuse on every later visit. */
-const resolveAttribution = (query: Record<string, unknown>): Attribution => {
-    try {
-        const existing = localStorage.getItem(ATTRIBUTION_KEY);
-        if (existing) {
-            return JSON.parse(existing) as Attribution;
-        }
-    } catch {
-        /* ignore */
-    }
-    const attribution: Attribution = {
-        landing_path: window.location.pathname,
-        captured_at: new Date().toISOString(),
-    };
-    if (document.referrer && !document.referrer.includes(window.location.host)) {
-        attribution.referrer = document.referrer;
-    }
-    for (const key of UTM_KEYS) {
-        const value = query[key];
-        if (typeof value === 'string' && value) {
-            attribution[key] = value;
-        }
-    }
-    try {
-        localStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(attribution));
-    } catch {
-        /* ignore */
-    }
-    return attribution;
-};
+import { captureAttribution, profilePropsOf, superPropsOf } from '@/utils/attribution';
 
 export default defineNuxtPlugin((nuxtApp) => {
     const config = useRuntimeConfig();
@@ -76,6 +36,15 @@ export default defineNuxtPlugin((nuxtApp) => {
     const analytics = useAnalytics();
     const route = useRoute();
 
+    // Synchronously, from window.location: the client router's first navigation
+    // (and the auth middleware's /login redirect) runs after all plugins, so the
+    // landing URL still has its UTMs here. Reading route.query later lost them.
+    const attribution = captureAttribution();
+    const entryPath = window.location.pathname;
+    const profile = profilePropsOf(attribution);
+    analyticsState.profileOnce = profile.once;
+    analyticsState.profileLatest = profile.latest;
+
     // GA4 forwarder (acquisition only). The gtag.js tag is server-rendered in
     // <head> (nuxt.config), which defines the global `gtag`/`dataLayer`; mirror
     // the conversion events to it.
@@ -93,7 +62,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     // chain (an awaited dynamic import here delays mount and breaks the first
     // client-side navigation/redirect, leaving pages blank until a full reload).
     onNuxtReady(async () => {
-        const attribution = resolveAttribution(route.query);
         const locale = (nuxtApp.$i18n as { locale?: { value?: string } } | undefined)?.locale
             ?.value;
 
@@ -101,18 +69,21 @@ export default defineNuxtPlugin((nuxtApp) => {
 
         const anonId = getAnonId();
 
-        analytics.registerSuper({
+        analyticsState.baseProps = {
             platform: 'web',
-            // Stable per-browser id (localStorage) on every event — keeps a visitor
-            // tied to one identity across days, before and after they sign in.
-            ...(anonId ? { anonymous_id: anonId } : {}),
             // Tag every event so dev/local traffic can be excluded from reports
             // even if analytics is left on in development.
             environment: import.meta.dev ? 'development' : 'production',
-            plan: auth.plan,
             app_locale: locale ?? 'en',
-            acquisition_source: attribution.referrer ?? attribution.utm_source ?? 'direct',
-            ...attribution,
+            // first_* / last_* acquisition (utm, ref, channel) on every event.
+            ...superPropsOf(attribution),
+        };
+        analytics.registerSuper({
+            ...analyticsState.baseProps,
+            // Stable per-browser id (localStorage) on every event — keeps a visitor
+            // tied to one identity across days, before and after they sign in.
+            ...(anonId ? { anonymous_id: anonId } : {}),
+            plan: auth.plan,
         });
 
         // Best practice: only identify a KNOWN user. Anonymous visitors keep
@@ -125,8 +96,9 @@ export default defineNuxtPlugin((nuxtApp) => {
 
         analytics.track('app_opened', {
             is_authenticated: auth.isAuthenticated,
-            entry_path: attribution.landing_path ?? route.path,
+            entry_path: entryPath,
         });
+        analytics.flushPending();
 
         // Initial pageview; subsequent navigations are handled by the router hook.
         analytics.trackPageview(route.path);

@@ -164,8 +164,18 @@ import { useMimi } from '@/composables/useMimi';
 import { useAnalytics } from '@/composables/useAnalytics';
 import { useAppLocale } from '@/composables/useAppLocale';
 import { usernameErrorKey, usernameIssue } from '@/utils/username';
+import { takeReturnTo } from '@/utils/returnTo';
 
-definePageMeta({ layout: 'auth' });
+definePageMeta({
+    layout: 'auth',
+    // Profile setup is for genuinely new accounts only (auth hydrate runs before
+    // routing). Back button / typed URL → straight in, before the form renders.
+    middleware: () => {
+        if (!useAuthStore().needsProfileSetup) {
+            return navigateTo('/dashboard', { replace: true });
+        }
+    },
+});
 
 const { updateProfile } = useAuth();
 const prefs = usePreferencesStore();
@@ -264,7 +274,6 @@ const goStep2 = () => {
     }
     mimi.clear();
     step.value = 1;
-    analytics.track('onboarding_step_completed', { step: 1, step_name: 'profile' });
 };
 
 const finish = async () => {
@@ -315,13 +324,15 @@ const finish = async () => {
                 : {}),
         })
         .catch(() => {});
-    analytics.track('onboarding_step_completed', { step: 2, step_name: 'learn' });
-    analytics.track('onboarding_completed', {
+    // Renamed from onboarding_*: those now mean the "how it works" slides.
+    analytics.track('profile_setup_completed', {
         interests_count: selectedInterests.value.length,
         goal: goal.value,
     });
     analytics.setUserProps({ daily_goal_tier: goal.value });
     toast.success(t('onboarding.welcome'));
-    await navigateTo('/dashboard');
+    // Back to where they were headed (e.g. a deck they wanted to copy), else the
+    // dashboard, where the "how it works" slides open for a new user.
+    await navigateTo(takeReturnTo());
 };
 </script>

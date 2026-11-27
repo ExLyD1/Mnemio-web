@@ -3,6 +3,7 @@ import { useDecks, useToast, useT, useApiError } from '#imports';
 import { classifySubject, enrichWords, type AiDraftCard, type EnrichWordsResult } from '@/api/ai';
 import { bulkAddCards } from '@/api/cards';
 import { useAchievementNotifications } from '@/composables/useAchievementNotifications';
+import { useAnalytics } from '@/composables/useAnalytics';
 import type { CardInput } from '@/types/deck';
 import { isSubject, type Subject } from '@/utils/subjects';
 
@@ -34,6 +35,7 @@ export const useAiImport = (opts: UseAiImportOptions) => {
     const { t } = useT();
     const { apiErrorText } = useApiError();
     const notifications = useAchievementNotifications();
+    const analytics = useAnalytics();
 
     const step = ref<'input' | 'review'>('input');
     const rawWords = ref('');
@@ -178,6 +180,11 @@ export const useAiImport = (opts: UseAiImportOptions) => {
             const deck = opts.deck();
             if (deck) {
                 const { newAchievements } = await bulkAddCards(deck.id, cards);
+                analytics.track('card_added', {
+                    deck_id: deck.id,
+                    method: 'ai',
+                    count: cards.length,
+                });
                 toast.success(t('ai.added', cards.length));
                 notifications.announce(newAchievements);
                 opts.onAppended?.();
@@ -205,6 +212,15 @@ export const useAiImport = (opts: UseAiImportOptions) => {
                 return;
             }
             const { newAchievements } = await bulkAddCards(created.id, cards);
+            analytics.track('deck_created', {
+                deck_id: created.id,
+                creation_source: 'ai_generated',
+                card_count: cards.length,
+                source_language: newSrc.value,
+                target_language: newTgt.value,
+                is_public: false,
+                ...(subject ? { subject } : {}),
+            });
             toast.success(t('ai.added', cards.length));
             notifications.announce(newAchievements);
             reset();

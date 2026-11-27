@@ -2,6 +2,7 @@ import { computed, ref, useI18n, onBeforeUnmount } from '#imports';
 import * as chatApi from '@/api/chat';
 import type { AiUsage, Conversation, ChatMessage, StreamError } from '@/api/chat';
 import type { ApiError } from '@/composables/useAsync';
+import { useAnalytics } from '@/composables/useAnalytics';
 
 let tempSeq = 0;
 const tempId = (p: string) => `tmp-${p}-${++tempSeq}`;
@@ -85,6 +86,7 @@ const STREAM_POLL_MAX = 100; // ~3m20s, allowing the backend's 3-minute stale re
  */
 export const useChat = () => {
     const { locale } = useI18n();
+    const analytics = useAnalytics();
     const conversations = ref<Conversation[]>([]);
     const nextCursor = ref<string | null>(null);
     const activeId = ref<string | null>(null);
@@ -543,7 +545,29 @@ export const useChat = () => {
                             return;
                         }
                         if (e.ok && e.data) {
-                            patch(asstTmp, { attachments: [e.data as chatApi.DeckAttachment] });
+                            const deck = e.data as chatApi.DeckAttachment;
+                            patch(asstTmp, { attachments: [deck] });
+                            // Mimi wrote content the user can use: a new deck or cards.
+                            if (deck.action === 'appended') {
+                                analytics.track('card_added', {
+                                    deck_id: deck.deckId,
+                                    method: 'ai',
+                                    count: deck.addedCount ?? 0,
+                                });
+                            } else {
+                                analytics.track('deck_created', {
+                                    deck_id: deck.deckId,
+                                    creation_source: 'ai_chat',
+                                    card_count: deck.cardCount,
+                                    ...(deck.sourceLanguage
+                                        ? { source_language: deck.sourceLanguage }
+                                        : {}),
+                                    ...(deck.targetLanguage
+                                        ? { target_language: deck.targetLanguage }
+                                        : {}),
+                                    is_public: false,
+                                });
+                            }
                         }
                         toolRunning.value = null;
                     },

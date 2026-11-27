@@ -9,6 +9,8 @@ export interface User {
     birthday: string | null;
     avatarUrl: string | null;
     xp: number;
+    /** false = genuinely new user (first-run not finished or skipped). */
+    onboarded: boolean;
     createdAt: string;
 }
 
@@ -22,6 +24,8 @@ export interface ProfileDetails {
 export type ProfileUpdate = Partial<ProfileDetails> & {
     /** Only `null` is accepted — removes the profile photo. */
     avatarUrl?: null;
+    /** Only `true`: first-run finished or skipped. */
+    onboarded?: true;
 };
 
 export interface Preference {

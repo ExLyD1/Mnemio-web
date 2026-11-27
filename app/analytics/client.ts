@@ -20,6 +20,13 @@ interface AnalyticsState {
     debug: boolean;
     /** GA4 event forwarder (set by the plugin → global gtag), if available. */
     gtag: ((command: string, ...args: unknown[]) => void) | null;
+    /** Boot super-props (platform, locale, attribution) — re-registered after reset(). */
+    baseProps: Record<string, unknown>;
+    /** Attribution profile props applied on every identify(). */
+    profileOnce: Record<string, unknown>;
+    profileLatest: Record<string, unknown>;
+    /** Events tracked before the SDK loaded (onNuxtReady); flushed once it has. */
+    pending: Array<{ name: string; props: unknown }>;
 }
 
 const state: AnalyticsState = {
@@ -28,6 +35,10 @@ const state: AnalyticsState = {
     cardSampling: 0,
     debug: false,
     gtag: null,
+    baseProps: {},
+    profileOnce: {},
+    profileLatest: {},
+    pending: [],
 };
 
 export const analyticsState = state;

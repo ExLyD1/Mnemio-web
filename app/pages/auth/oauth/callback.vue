@@ -30,7 +30,9 @@ onMounted(async () => {
     }
     const result = await oauthExchange.execute(code);
     if (result) {
-        await navigateTo(store.needsProfile ? '/onboarding' : takeReturnTo());
+        // Profile setup only for a genuinely new account (server `onboarded`),
+        // never for a returning Google user who simply has no username yet.
+        await navigateTo(store.needsProfileSetup ? '/onboarding' : takeReturnTo());
         return;
     }
     const reason = oauthExchange.error.value?.code ?? 'exchange_failed';
