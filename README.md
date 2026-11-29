@@ -2,6 +2,8 @@
 
 > AI-powered vocabulary & flashcard learning app — built to replace Quizlet and Anki.
 
+**Try it live: [mnemio.xyz](https://mnemio.xyz)**
+
 Mnemio is a free, ad-free vocabulary learning platform with AI-driven deck creation, smart hints, and a gamified progression system. This repository contains the frontend application built with Nuxt 4, Vue 3, and TypeScript.
 
 ---
