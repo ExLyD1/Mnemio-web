@@ -13,8 +13,8 @@ import { defineNuxtPlugin, useHead, useSiteConfig } from '#imports';
  * `useI18n()` — the latter must run inside a component `setup`, which a plugin is not.
  * `dependsOn: ['i18n:plugin']` guarantees the i18n instance exists first.
  *
- * `sameAs` is intentionally omitted: no verified social profiles exist yet, and a
- * wrong `sameAs` actively harms entity resolution. Add real, owned URLs here when they exist.
+ * `sameAs` lists only profiles we own that link back to mnemio.xyz — a wrong one
+ * actively harms entity resolution. Add socials here once they exist.
  */
 export default defineNuxtPlugin({
     name: 'mnemio:schema',
@@ -36,6 +36,7 @@ export default defineNuxtPlugin({
                     name: 'Mnemio',
                     url: base,
                     logo: `${base}/images/icon-512.png`,
+                    sameAs: ['https://github.com/ExLyD1/Mnemio-web'],
                     description:
                         'Mnemio is a flashcard and spaced-repetition learning app: build decks, study with an SRS scheduler, discover public decks, and generate cards with AI.',
                     knowsAbout: [
