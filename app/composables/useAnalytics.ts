@@ -119,7 +119,18 @@ export const useAnalytics = () => {
         });
     };
 
+    // GA4 user_id: internal UUID (never email) so one person on several devices is one
+    // GA4 user. Set outside withMp so it doesn't depend on the Mixpanel SDK loading.
+    const setGaUserId = (userId: string | null) => {
+        try {
+            analyticsState.gtag?.('set', { user_id: userId });
+        } catch {
+            /* GA4 is best-effort */
+        }
+    };
+
     const identify = (userId: string) => {
+        setGaUserId(userId);
         withMp((mp) => {
             mp.identify(userId);
             // Tie acquisition to the person: first touch never overwritten,
@@ -152,6 +163,8 @@ export const useAnalytics = () => {
     };
 
     const reset = () => {
+        // Logout: stop attributing the next person on this browser to the old user.
+        setGaUserId(null);
         withMp((mp) => {
             // reset() gives Mixpanel a fresh anonymous $device_id (the right way to
             // dissociate on logout). Mint a matching new anonymous_id and re-attach
