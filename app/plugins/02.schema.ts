@@ -37,6 +37,12 @@ export default defineNuxtPlugin({
                     url: base,
                     logo: `${base}/images/icon-512.png`,
                     sameAs: ['https://github.com/ExLyD1/Mnemio-web'],
+                    contactPoint: {
+                        '@type': 'ContactPoint',
+                        contactType: 'customer support',
+                        email: 'hello@mnemio.xyz',
+                        availableLanguage: ['en', 'uk'],
+                    },
                     description:
                         'Mnemio is a flashcard and spaced-repetition learning app: build decks, study with an SRS scheduler, discover public decks, and generate cards with AI.',
                     knowsAbout: [
