@@ -30,6 +30,14 @@ passive re-reading or cramming.
 - [Лексичний мінімум НМТ](https://mnemio.xyz/leksychnyi-minimum-nmt): vocabulary for the
   Ukrainian NMT exam, in Ukrainian.
 
+## Articles
+
+- [What is spaced repetition, and why does it work?](https://mnemio.xyz/blog/what-is-spaced-repetition)
+- [How to make flashcards that actually work](https://mnemio.xyz/blog/how-to-make-effective-flashcards)
+- [Spaced repetition vs. cramming: which actually works?](https://mnemio.xyz/blog/spaced-repetition-vs-cramming)
+- [How many flashcards should you study per day?](https://mnemio.xyz/blog/how-many-flashcards-per-day)
+- [How many words do you need to know at each CEFR level (A1–C2)?](https://mnemio.xyz/blog/how-many-words-cefr-levels)
+
 ## Concepts
 
 - Spaced repetition: reviewing material at increasing intervals so it transfers to
