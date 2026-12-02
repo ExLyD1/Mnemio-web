@@ -47,6 +47,13 @@ passive re-reading or cramming.
 - SRS scheduler: Mnemio rates each review and schedules the next one based on how well
   the card was recalled.
 
+## About the name
+
+Mnemio (https://mnemio.xyz) is a web-based flashcard and spaced-repetition learning app,
+available in English and Ukrainian. Other, unrelated products share the name "Mnemio";
+this one is the flashcard app at mnemio.xyz, with source code at
+https://github.com/ExLyD1/Mnemio-web. Support: hello@mnemio.xyz.
+
 ## Sitemaps
 
 - https://mnemio.xyz/sitemap.xml
