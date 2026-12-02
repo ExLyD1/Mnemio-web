@@ -47,6 +47,8 @@ export default defineNuxtPlugin({
                     },
                     description:
                         'Mnemio is a flashcard and spaced-repetition learning app: build decks, study with an SRS scheduler, discover public decks, and generate cards with AI.',
+                    disambiguatingDescription:
+                        'Mnemio at mnemio.xyz is a web flashcard and spaced-repetition learning app, not affiliated with other products that share the name.',
                     knowsAbout: [
                         'Spaced repetition',
                         'Flashcards',
