@@ -34,6 +34,8 @@ export default defineNuxtPlugin({
                     '@type': 'Organization',
                     '@id': `${base}/#organization`,
                     name: 'Mnemio',
+                    // Other products share the bare name "Mnemio"; these tie the entity to this site.
+                    alternateName: ['Mnemio flashcards', 'mnemio.xyz'],
                     url: base,
                     logo: `${base}/images/icon-512.png`,
                     sameAs: ['https://github.com/ExLyD1/Mnemio-web'],
