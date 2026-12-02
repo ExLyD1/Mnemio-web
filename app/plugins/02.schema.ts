@@ -59,6 +59,7 @@ export default defineNuxtPlugin({
                     '@type': 'WebSite',
                     '@id': `${base}/#website`,
                     name: 'Mnemio',
+                    alternateName: ['Mnemio flashcards', 'mnemio.xyz'],
                     url: base,
                     publisher: { '@id': `${base}/#organization` },
                     inLanguage: ['en', 'uk'],
