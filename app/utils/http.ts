@@ -155,6 +155,12 @@ const onAuthFailure = (): void => {
     }
 };
 
+// Analytics-safe request label: method + path, ids collapsed ("PATCH /decks/:id"), no query.
+const UUID_OR_NUMBER_SEGMENT =
+    /\/(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)(?=\/|$)/gi;
+const endpointOf = (method: Method, url: string): string =>
+    `${method} ${(url.split('?')[0] ?? '').replace(API_PREFIX, '').replace(UUID_OR_NUMBER_SEGMENT, '/:id')}`;
+
 export const http = async <T>(path: string, options: HttpOptions = {}): Promise<T> => {
     const baseURL = apiBase;
     const url = path.startsWith('/api/') || path.startsWith('http') ? path : `${API_PREFIX}${path}`;
@@ -218,8 +224,13 @@ export const http = async <T>(path: string, options: HttpOptions = {}): Promise<
                     }
                     // http normalizes every failure to an ApiError object (the app's error
                     // contract — callers read .code/.message), not an Error instance.
+                    const retryError: ApiError = {
+                        ...retryNormalized,
+                        status: (retryErr as { status?: number }).status ?? 0,
+                        endpoint: endpointOf(options.method ?? 'GET', url),
+                    };
                     // eslint-disable-next-line @typescript-eslint/only-throw-error
-                    throw retryNormalized;
+                    throw retryError;
                 }
             }
             // Only a confirmed-dead refresh token forces a logout. A transient
@@ -237,7 +248,12 @@ export const http = async <T>(path: string, options: HttpOptions = {}): Promise<
         }
 
         // Intentionally throws the normalized ApiError object (see note above).
+        const apiError: ApiError = {
+            ...normalized,
+            status,
+            endpoint: endpointOf(options.method ?? 'GET', url),
+        };
         // eslint-disable-next-line @typescript-eslint/only-throw-error
-        throw normalized;
+        throw apiError;
     }
 };
