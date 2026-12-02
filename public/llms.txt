@@ -54,6 +54,10 @@ available in English and Ukrainian. Other, unrelated products share the name "Mn
 this one is the flashcard app at mnemio.xyz, with source code at
 https://github.com/ExLyD1/Mnemio-web. Support: hello@mnemio.xyz.
 
+## Full reference
+
+- https://mnemio.xyz/llms-full.txt: the same overview with FAQ answers, pricing and all pages.
+
 ## Sitemaps
 
 - https://mnemio.xyz/sitemap.xml
