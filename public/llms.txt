@@ -18,6 +18,17 @@ passive re-reading or cramming.
   Ukraine, VAT included; $8/month or $80/year elsewhere, plus VAT where it applies).
 - [Blog](https://mnemio.xyz/blog): articles on spaced repetition, active recall, and
   effective study technique.
+- [FAQ](https://mnemio.xyz/faq): answers about features, pricing, and how Mnemio works.
+- [Free Quizlet alternative](https://mnemio.xyz/free-quizlet-alternative): what Mnemio
+  offers for free compared with Quizlet.
+- [Mnemio vs Quizlet vs Anki](https://mnemio.xyz/mnemio-vs-quizlet-vs-anki): a side-by-side
+  comparison of the three flashcard apps.
+- [AI flashcards from a photo](https://mnemio.xyz/ai-flashcards-from-photo): turn a photo
+  of notes or a textbook page into a deck of cards.
+- [Квізлет альтернатива](https://mnemio.xyz/kvizlet-alternatyva): free flashcards for
+  learning words, in Ukrainian.
+- [Лексичний мінімум НМТ](https://mnemio.xyz/leksychnyi-minimum-nmt): vocabulary for the
+  Ukrainian NMT exam, in Ukrainian.
 
 ## Concepts
 
