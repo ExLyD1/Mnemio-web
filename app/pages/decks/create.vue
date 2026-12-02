@@ -456,7 +456,8 @@
 
 <script setup lang="ts">
 import { Sparkles, Layers, X, ArrowUp, ArrowRight, ImagePlus, Upload } from 'lucide-vue-next';
-import { useDecks, useToast, useT } from '#imports';
+import { useDecks, useToast, useT, useApiError } from '#imports';
+import { deckSchema } from '@/schemas/deck';
 import * as aiApi from '@/api/ai';
 import type { AiDeckDraft } from '@/api/ai';
 import { bulkAddCards } from '@/api/cards';
@@ -495,6 +496,7 @@ const COVER_SWATCHES = [
 const { create } = useDecks();
 const toast = useToast();
 const { t } = useT();
+const { apiErrorText } = useApiError();
 const analytics = useAnalytics();
 const notifications = useAchievementNotifications();
 const decksStore = useDecksStore();
@@ -570,12 +572,22 @@ const buildInput = (): DeckInput => ({
     subject: category.value,
 });
 
+// Same title/description limits as POST /decks; languages come from the server's picker list.
+const formSchema = deckSchema.pick({ title: true, description: true });
 const validate = (): boolean => {
-    if (!title.value.trim()) {
-        toast.error(t('deck.errors.title_too_short'));
+    const result = formSchema.safeParse(buildInput());
+    if (!result.success) {
+        toast.error(t(result.error.issues[0]?.message ?? 'errors.generic'));
         return false;
     }
     return true;
+};
+
+// Without this a rejected create looked like a dead button (2026-12-01 api_error burst).
+const createDeck = async () => {
+    const deck = await create.execute(buildInput());
+    if (!deck) toast.error(apiErrorText(create.error.value));
+    return deck;
 };
 
 const trackDeckCreated = (
@@ -596,7 +608,7 @@ const trackDeckCreated = (
 
 const onCreateEmpty = async () => {
     if (!validate()) return;
-    const deck = await create.execute(buildInput());
+    const deck = await createDeck();
     if (deck) {
         trackDeckCreated(deck, 'manual', 0);
         toast.success(t('deck.created'));
@@ -606,7 +618,7 @@ const onCreateEmpty = async () => {
 
 const onCreateAndAdd = async () => {
     if (!validate()) return;
-    const deck = await create.execute(buildInput());
+    const deck = await createDeck();
     if (deck) {
         trackDeckCreated(deck, 'manual', 0);
         toast.success(t('deck.created'));
