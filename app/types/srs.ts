@@ -21,7 +21,9 @@ export interface SrsDeckDue {
     deckTitle: string;
     coverColor: string | null;
     glyph: string | null;
+    /** May be 0: a studied deck with nothing due yet. */
     due: number;
+    nextDueAt: string | null;
 }
 
 export interface SrsQueue {

@@ -5,6 +5,7 @@
         :mode="practiceMode"
         :format="format"
         :resume="route.query.resume === '1'"
+        :extra-new="Number(route.query.extra) || 0"
     />
 </template>
 <script setup lang="ts">
