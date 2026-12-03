@@ -546,7 +546,10 @@ export const useChat = () => {
                         }
                         if (e.ok && e.data) {
                             const deck = e.data as chatApi.DeckAttachment;
-                            patch(asstTmp, { attachments: [deck] });
+                            // One reply can write to several decks: keep them all.
+                            const prior =
+                                messages.value.find((m) => m.id === asstTmp)?.attachments ?? [];
+                            patch(asstTmp, { attachments: [...prior, deck] });
                             // Mimi wrote content the user can use: a new deck or cards.
                             if (deck.action === 'appended') {
                                 analytics.track('card_added', {
