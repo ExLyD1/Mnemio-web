@@ -3,8 +3,33 @@
         <UiTabs v-model="activeTab" :tabs="tabs" class="mb-[32px]" />
 
         <div class="text-cream">
+            <!-- Google refuses sign-in inside social apps' browsers: say so, put email first. -->
+            <div
+                v-if="inApp"
+                role="note"
+                class="mb-[24px] flex flex-col gap-3 rounded-2xl border border-warn/50 bg-bg-surface p-4 text-small"
+            >
+                <p>{{ t('auth.inAppBrowser') }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <a
+                        v-if="chromeUrl"
+                        :href="chromeUrl"
+                        class="rounded-full bg-brand px-4 py-2 font-semibold text-on-color"
+                        @click="trackEscape('open_chrome')"
+                        >{{ t('auth.openInBrowser') }}</a
+                    >
+                    <button
+                        v-else
+                        type="button"
+                        class="rounded-full bg-brand px-4 py-2 font-semibold text-on-color"
+                        @click="copyLink"
+                    >
+                        {{ t('auth.copyLink') }}
+                    </button>
+                </div>
+            </div>
             <!-- Social buttons -->
-            <div class="mb-[28px] flex gap-3">
+            <div v-if="!inApp" class="mb-[28px] flex gap-3">
                 <button
                     v-for="social in socials"
                     :key="social.label"
@@ -104,8 +129,10 @@ import { loginSchema, registerSchema } from '@/schemas/auth';
 import { toFormValidator } from '@/utils/zodValidator';
 import { useT } from '@/composables/useT';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { detectInAppBrowser, openInChromeUrl, type InAppBrowser } from '@/utils/inAppBrowser';
 
 const { t } = useT();
+const toast = useToast();
 const route = useRoute();
 const analytics = useAnalytics();
 
@@ -124,6 +151,28 @@ const emit = defineEmits<{
 }>();
 
 const activeTab = ref<'register' | 'login'>(props.initialTab ?? 'register');
+
+// Client-only (the login page is SSR'd): detect after mount to avoid a hydration mismatch.
+const inApp = ref<InAppBrowser | null>(null);
+const chromeUrl = ref<string | null>(null);
+onMounted(() => {
+    inApp.value = detectInAppBrowser(navigator.userAgent);
+    if (inApp.value) {
+        chromeUrl.value = openInChromeUrl(window.location.href, navigator.userAgent);
+        analytics.track('in_app_browser_banner_shown', { app: inApp.value });
+    }
+});
+const trackEscape = (action: 'open_chrome' | 'copy_link') =>
+    analytics.track('in_app_browser_escape', { app: inApp.value ?? 'unknown', action });
+const copyLink = async () => {
+    trackEscape('copy_link');
+    try {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success(t('auth.linkCopied'));
+    } catch {
+        toast.info(window.location.href);
+    }
+};
 const rememberMe = ref(true);
 
 const schema = computed(() =>
@@ -144,9 +193,11 @@ const isPasswordValid = computed(() => (password.value?.length ?? 0) >= 8);
 watch(activeTab, () => resetForm());
 
 const onSubmit = handleSubmit((values) => {
-    if (activeTab.value === 'register') {
-        analytics.track('signup_started', { method: 'email', entry_point: entryPoint() });
-    }
+    // Login is its own event, so the signup funnel counts only new accounts.
+    analytics.track(activeTab.value === 'register' ? 'signup_started' : 'login_started', {
+        method: 'email',
+        entry_point: entryPoint(),
+    });
     emit('submit', {
         email: values.email,
         password: values.password,
@@ -199,9 +250,10 @@ const onSocial = async (social: Social) => {
     if (!social.enabled || social.provider !== 'google' || googleBusy.value) {
         return;
     }
-    if (activeTab.value === 'register') {
-        analytics.track('signup_started', { method: 'google', entry_point: entryPoint() });
-    }
+    analytics.track(activeTab.value === 'register' ? 'signup_started' : 'login_started', {
+        method: 'google',
+        entry_point: entryPoint(),
+    });
     const base = oauthBase.value;
     // returnOrigin tells the backend which frontend to redirect back to once
     // the OAuth round-trip completes (dev.mnemio.xyz, mnemio.xyz, localhost,

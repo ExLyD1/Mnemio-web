@@ -216,7 +216,7 @@ const {
     },
     onCreated: (deckId) => {
         close();
-        navigateTo(`/decks/${deckId}`);
+        navigateTo(`/decks/${deckId}?created=1`);
     },
 });
 

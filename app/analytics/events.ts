@@ -48,6 +48,24 @@ export type AnalyticsEvent =
     // ── Lifecycle / acquisition ───────────────────────────────────────────────
     | { name: 'app_opened'; props: { is_authenticated: boolean; entry_path: string } }
     | { name: 'signup_started'; props: { method: 'email' | 'google'; entry_point: string } }
+    // Landing (H3): CTA clicks and the try-before-signup demo.
+    | {
+          name: 'landing_cta_clicked';
+          props: { cta: 'get_started' | 'demo_signup'; section: 'hero' | 'final' | 'demo' };
+      }
+    | {
+          name: 'demo_card_answered';
+          props: { position: number; card_count: number; good: boolean; section: 'hero' | 'demo' };
+      }
+    | { name: 'demo_completed'; props: { score: number; section: 'hero' | 'demo' } }
+    | { name: 'login_started'; props: { method: 'email' | 'google'; entry_point: string } }
+    // A sign-in/up that ended on /auth/oauth/error (reason = server code).
+    | { name: 'signup_failed'; props: { reason: string; in_app_browser: string } }
+    | { name: 'in_app_browser_banner_shown'; props: { app: string } }
+    | {
+          name: 'in_app_browser_escape';
+          props: { app: string; action: 'open_chrome' | 'copy_link' };
+      }
     | {
           name: 'email_verification_failed';
           props: { error_code: string };
@@ -108,8 +126,19 @@ export type AnalyticsEvent =
       }
     | {
           name: 'study_card_answered';
-          props: { study_mode: StudyModeProp; deck_id: string; correct: boolean; grade?: Grade };
+          props: {
+              study_mode: StudyModeProp;
+              deck_id: string;
+              correct: boolean;
+              grade?: Grade;
+              /** 1-based answer number in this round, and the round's size. */
+              position?: number;
+              card_count?: number;
+              srs?: boolean;
+          };
       }
+    // H1: "Learn the first 5" on a freshly created deck.
+    | { name: 'first_round_offer_clicked'; props: { deck_id: string; card_count: number } }
     | {
           name: 'study_session_abandoned';
           props: {

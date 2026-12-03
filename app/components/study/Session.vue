@@ -277,6 +277,8 @@ const props = defineProps<{
     resume?: boolean;
     /** "+N new cards" from the results page: start with N extra new cards. */
     extraNew?: number;
+    /** A one-off cap on new cards for this round (H1 "Learn the first 5"). */
+    newCap?: number;
 }>();
 const { t } = useT();
 const { current: locale } = useAppLocale();
