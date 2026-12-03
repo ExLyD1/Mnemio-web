@@ -126,7 +126,12 @@
                         v-if="practice.srs.metadata.value?.newAvailable"
                         :disabled="practice.locked.value"
                         @click="practice.initialize(20)"
-                        >{{ t('practice.extraNew') }}</UiButton
+                        >{{
+                            t('practice.extraNew').replace(
+                                '{n}',
+                                String(Math.min(20, practice.srs.metadata.value.newAvailable)),
+                            )
+                        }}</UiButton
                     >
                     <UiButton variant="ghost" @click="practiceAnyway">{{
                         t('practice.anyway')

@@ -45,6 +45,9 @@ export default defineNuxtConfig({
             '/ai$',
             '/login',
             '/auth',
+            '/settings',
+            '/checkout',
+            '/billing',
         ],
     },
 

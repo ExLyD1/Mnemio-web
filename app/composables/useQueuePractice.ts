@@ -62,7 +62,11 @@ export const useQueuePractice = (options: {
     format: PracticeFormat;
     resume?: boolean;
 }) => {
-    const srs = useSrsQueue();
+    const toast = useToast();
+    const { apiErrorText } = useApiError();
+    const report = (err: { code?: string; message?: string } | null) =>
+        toast.error(apiErrorText(err));
+    const srs = useSrsQueue({ onRateError: () => report(srs.rate.error.value) });
     const decks = useDecks();
     const sessions = useSessionsStore();
     const startRecord = useAsync(sessions.start);
@@ -71,9 +75,7 @@ export const useQueuePractice = (options: {
     const exitRecord = useAsync(sessions.exit);
     const resumeRecord = useAsync(sessions.resume);
     const resultStore = usePracticeStore();
-    const toast = useToast();
     const { t } = useT();
-    const { apiErrorText } = useApiError();
     const analytics = useAnalytics();
     const isSrs = options.mode === 'srs';
     const isReview = !options.deckId;
@@ -141,8 +143,6 @@ export const useQueuePractice = (options: {
         return titles;
     });
 
-    const report = (err: { code?: string; message?: string } | null) =>
-        toast.error(apiErrorText(err));
     const syncRecord = async () => {
         if (!recordDeckId) {
             return true;
@@ -162,7 +162,27 @@ export const useQueuePractice = (options: {
         }
         return !!saved;
     };
+    // Progress PATCHes run in the background, coalesced: while one is in
+    // flight, later answers only bump `syncWanted` and one more sync follows.
+    let syncing: Promise<boolean> | null = null;
+    let syncWanted = 0;
+    const queueSync = () => {
+        syncWanted += 1;
+        syncing ??= (async () => {
+            let ok = true;
+            let done = 0;
+            while (ok && done !== syncWanted) {
+                done = syncWanted;
+                ok = await syncRecord();
+            }
+            return ok;
+        })().finally(() => {
+            syncing = null;
+        });
+    };
     const closeRecord = async () => {
+        await srs.settle();
+        await syncing;
         if (!recordDeckId) {
             return true;
         }
@@ -323,8 +343,8 @@ export const useQueuePractice = (options: {
             if (!isReview && !(await ensureRecord(card))) {
                 return;
             }
+            // Errors surface through onRateError (the request runs in the background).
             if (isSrs && !(await srs.submit(rating))) {
-                report(srs.rate.error.value);
                 return;
             }
             const correct = rating !== 'again';
@@ -348,7 +368,7 @@ export const useQueuePractice = (options: {
             }
             // A successful rating must never be resubmitted if recording stats fails.
             if (!isReview) {
-                await syncRecord();
+                queueSync();
             }
             // Re-read after advance(): Vue computed refs change across the awaited rating.
             if (isSrs ? !srs.current.value : knowIndex.value >= knowQueue.value.length) {

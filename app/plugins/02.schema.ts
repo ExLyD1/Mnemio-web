@@ -13,8 +13,8 @@ import { defineNuxtPlugin, useHead, useSiteConfig } from '#imports';
  * `useI18n()` — the latter must run inside a component `setup`, which a plugin is not.
  * `dependsOn: ['i18n:plugin']` guarantees the i18n instance exists first.
  *
- * `sameAs` is intentionally omitted: no verified social profiles exist yet, and a
- * wrong `sameAs` actively harms entity resolution. Add real, owned URLs here when they exist.
+ * `sameAs` lists only profiles we own that link back to mnemio.xyz — a wrong one
+ * actively harms entity resolution. Add socials here once they exist.
  */
 export default defineNuxtPlugin({
     name: 'mnemio:schema',
@@ -34,10 +34,21 @@ export default defineNuxtPlugin({
                     '@type': 'Organization',
                     '@id': `${base}/#organization`,
                     name: 'Mnemio',
+                    // Other products share the bare name "Mnemio"; these tie the entity to this site.
+                    alternateName: ['Mnemio flashcards', 'mnemio.xyz'],
                     url: base,
                     logo: `${base}/images/icon-512.png`,
+                    sameAs: ['https://github.com/ExLyD1/Mnemio-web'],
+                    contactPoint: {
+                        '@type': 'ContactPoint',
+                        contactType: 'customer support',
+                        email: 'hello@mnemio.xyz',
+                        availableLanguage: ['en', 'uk'],
+                    },
                     description:
                         'Mnemio is a flashcard and spaced-repetition learning app: build decks, study with an SRS scheduler, discover public decks, and generate cards with AI.',
+                    disambiguatingDescription:
+                        'Mnemio at mnemio.xyz is a web flashcard and spaced-repetition learning app, not affiliated with other products that share the name.',
                     knowsAbout: [
                         'Spaced repetition',
                         'Flashcards',
@@ -50,6 +61,7 @@ export default defineNuxtPlugin({
                     '@type': 'WebSite',
                     '@id': `${base}/#website`,
                     name: 'Mnemio',
+                    alternateName: ['Mnemio flashcards', 'mnemio.xyz'],
                     url: base,
                     publisher: { '@id': `${base}/#organization` },
                     inLanguage: ['en', 'uk'],

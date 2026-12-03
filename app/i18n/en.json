@@ -20,7 +20,7 @@
         "review": "Review",
         "allDone": "All done for now!",
         "nextReview": "Next review: {time}",
-        "extraNew": "+20 new cards",
+        "extraNew": "+{n} new cards",
         "anyway": "Practice anyway: Know / Don't know",
         "backToDecks": "Back to decks",
         "answerCount": "{n} answer given | {n} answers given",

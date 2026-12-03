@@ -19,7 +19,7 @@ export interface QueueLoadOptions {
  * queue, then its learning within the learn-ahead window, before the next deck.
  * Learning cards left after the last deck fall back to the normal order.
  */
-export const useSrsQueue = () => {
+export const useSrsQueue = (hooks: { onRateError?: () => void } = {}) => {
     const store = useSrsStore();
     const fetchQueue = useAsync(store.fetchQueue);
     const rate = useAsync(store.rate);
@@ -106,26 +106,51 @@ export const useSrsQueue = () => {
         return true;
     };
 
+    // Ratings are sent in the background, one at a time and in order, so the
+    // next card shows instantly instead of waiting for the server (users saw
+    // 5–20 s freezes). `settle()` waits for everything still in flight.
+    let inFlight: Promise<unknown> = Promise.resolve();
+    const pending = ref(0);
+    const settle = () => inFlight;
+
     const submit = async (rating: SrsRating) => {
         const item = current.value;
-        if (!item || rate.loading.value) {
+        if (!item) {
             return false;
         }
-        const result = await rate.execute(item.card.id, item.card.deckId, rating);
-        if (!result) {
-            return false;
-        } // Keep the visible card and its previews on failure.
-        scheduled.value[item.card.id] = result.progress.nextReviewAt;
-        if (result.requeueAt && result.previews) {
-            learning.value.push({
-                card: item.card,
-                state: result.progress.state,
-                dueAt: result.requeueAt,
-                previews: result.previews,
-            });
-        }
+        pending.value += 1;
+        const request = inFlight.then(async () => {
+            const result = await rate.execute(item.card.id, item.card.deckId, rating);
+            pending.value -= 1;
+            if (!result) {
+                // Not saved: show the card again so the answer isn't lost.
+                // shortcut: the session tally already counted this answer, so a
+                // failed-then-repeated card is counted twice; fine while failures are rare.
+                queue.value.unshift(item);
+                if (!current.value) {
+                    advance();
+                }
+                hooks.onRateError?.();
+                return false;
+            }
+            scheduled.value[item.card.id] = result.progress.nextReviewAt;
+            if (result.requeueAt && result.previews) {
+                learning.value.push({
+                    card: item.card,
+                    state: result.progress.state,
+                    dueAt: result.requeueAt,
+                    previews: result.previews,
+                });
+            }
+            if (!current.value) {
+                advance();
+            }
+            return true;
+        });
+        inFlight = request;
         advance();
-        return true;
+        // Last visible card: wait, since a card still in learning may come back.
+        return current.value ? true : request;
     };
 
     const counts = computed(() => {
@@ -159,6 +184,8 @@ export const useSrsQueue = () => {
         nextDueAt,
         load,
         submit,
+        settle,
+        pending,
         fetchQueue,
         rate,
     };

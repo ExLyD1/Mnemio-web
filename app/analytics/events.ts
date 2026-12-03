@@ -60,8 +60,19 @@ export type AnalyticsEvent =
     | { name: 'onboarding_step_completed'; props: OnboardingStepProps }
     | { name: 'onboarding_skipped'; props: OnboardingStepProps }
     | { name: 'onboarding_completed'; props: { cta: 'create_deck' | 'dashboard' } }
-    // A request behind useAsync failed (friction signal; message text is never sent).
-    | { name: 'api_error'; props: { error_code: string; screen: string } }
+    // A request behind useAsync failed. `expected` = normal-use outcome (filter it off failure
+    // charts); `message` only for VALIDATION_ERROR/UNKNOWN, whose text never echoes user input.
+    | {
+          name: 'api_error';
+          props: {
+              error_code: string;
+              screen: string;
+              expected: boolean;
+              status?: number;
+              endpoint?: string;
+              message?: string;
+          };
+      }
     // ── Content creation ──────────────────────────────────────────────────────
     | {
           name: 'deck_created';

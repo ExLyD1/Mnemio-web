@@ -1,0 +1,63 @@
+# Mnemio — full reference
+
+> Mnemio (https://mnemio.xyz) is a web-based flashcard and spaced-repetition (SRS)
+> learning app, available in English and Ukrainian. Short index: https://mnemio.xyz/llms.txt
+
+Other, unrelated products share the name "Mnemio". This one is the flashcard app at
+mnemio.xyz (source: https://github.com/ExLyD1/Mnemio-web). Support: hello@mnemio.xyz.
+
+## What Mnemio does
+
+- Build flashcard decks, or generate them with AI (the built-in assistant is called Mimi).
+- Create flashcards from a photo of notes or a textbook page.
+- Study with a spaced-repetition scheduler (SM-2) that times each review for long-term memory.
+- Discover thousands of free public decks and study sets, and copy any deck into your own library.
+- Track learning stats and progress.
+
+## Frequently asked questions
+
+Q: Is Mnemio free to use?
+A: Yes. Creating flashcard decks, studying with spaced repetition, and discovering public
+decks are all free to start — no credit card required.
+
+Q: What is spaced repetition?
+A: Spaced repetition is a study method that schedules each flashcard review just before you
+would forget it. Mnemio uses the SM-2 algorithm to time every review for long-term memory.
+
+Q: Can I make flashcards with AI?
+A: Yes. Give Mimi, the built-in AI, a topic or your notes and it drafts a ready-to-study
+flashcard deck with meanings and examples in seconds.
+
+Q: Can I study other people's flashcards?
+A: Yes. Browse thousands of public flashcard decks and study sets in Discover, study them
+online, or copy any deck into your own library.
+
+## Pricing
+
+- Free plan: create decks, study with spaced repetition, and browse public decks.
+- Mnemio Premium: $6/month or $60/year in Ukraine (VAT included); $8/month or $80/year
+  elsewhere (plus VAT where it applies). Details: https://mnemio.xyz/pricing
+
+## Pages
+
+- Home: https://mnemio.xyz/
+- Discover public decks: https://mnemio.xyz/discover
+- About: https://mnemio.xyz/about
+- FAQ: https://mnemio.xyz/faq
+- Pricing: https://mnemio.xyz/pricing
+- Free Quizlet alternative: https://mnemio.xyz/free-quizlet-alternative
+- Mnemio vs Quizlet vs Anki: https://mnemio.xyz/mnemio-vs-quizlet-vs-anki
+- AI flashcards from a photo: https://mnemio.xyz/ai-flashcards-from-photo
+- Blog: https://mnemio.xyz/blog
+
+## Articles
+
+- What is spaced repetition, and why does it work? https://mnemio.xyz/blog/what-is-spaced-repetition
+- How to make flashcards that actually work: https://mnemio.xyz/blog/how-to-make-effective-flashcards
+- Spaced repetition vs. cramming: https://mnemio.xyz/blog/spaced-repetition-vs-cramming
+- How many flashcards should you study per day? https://mnemio.xyz/blog/how-many-flashcards-per-day
+- How many words per CEFR level (A1–C2)? https://mnemio.xyz/blog/how-many-words-cefr-levels
+
+## Sitemap
+
+- https://mnemio.xyz/sitemap.xml

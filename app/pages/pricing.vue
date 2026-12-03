@@ -226,38 +226,43 @@ onMounted(() => {
     }
 });
 
-// Paid offers are emitted only after a localized Paddle preview exists.
+// Paid offers are emitted only after a localized Paddle preview exists. Until then
+// (SSR, or Paddle unavailable) no Product is emitted at all: Google rejects a
+// Product without offers/review/aggregateRating as a critical snippet error.
 const base = (site.url || 'https://mnemio.xyz').replace(/\/$/, '');
-useHead(() => ({
-    script: [
-        {
-            type: 'application/ld+json',
-            key: 'ld-pricing',
-            innerHTML: JSON.stringify({
-                '@context': 'https://schema.org',
-                '@type': 'Product',
-                name: 'Mnemio Premium',
-                description: t('pricing.seoDesc'),
-                url: base + '/pricing',
-                offers: (['monthly', 'annual'] as const).flatMap((plan) => {
-                    const money = premiumPrices.amount(plan);
-                    return money
-                        ? [
-                              {
-                                  '@type': 'Offer',
-                                  name:
-                                      'Mnemio Premium (' + t('billing.settings.plan.' + plan) + ')',
-                                  price: money.amount,
-                                  priceCurrency: money.currency,
-                                  url: base + '/pricing',
-                              },
-                          ]
-                        : [];
+useHead(() => {
+    const offers = (['monthly', 'annual'] as const).flatMap((plan) => {
+        const money = premiumPrices.amount(plan);
+        return money
+            ? [
+                  {
+                      '@type': 'Offer',
+                      name: 'Mnemio Premium (' + t('billing.settings.plan.' + plan) + ')',
+                      price: money.amount,
+                      priceCurrency: money.currency,
+                      url: base + '/pricing',
+                  },
+              ]
+            : [];
+    });
+    if (!offers.length) return {};
+    return {
+        script: [
+            {
+                type: 'application/ld+json',
+                key: 'ld-pricing',
+                innerHTML: JSON.stringify({
+                    '@context': 'https://schema.org',
+                    '@type': 'Product',
+                    name: 'Mnemio Premium',
+                    description: t('pricing.seoDesc'),
+                    url: base + '/pricing',
+                    offers,
                 }),
-            }),
-        },
-    ],
-}));
+            },
+        ],
+    };
+});
 
 const billingCycle = ref<'monthly' | 'annual'>('monthly');
 const priceError = ref(false);

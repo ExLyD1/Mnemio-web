@@ -120,6 +120,7 @@ useHead({
                             description: t2.description,
                             url,
                             mainEntityOfPage: url,
+                            image: `${base}/images/og-image.png`,
                             datePublished: p.date,
                             dateModified: p.date,
                             inLanguage: current.value,

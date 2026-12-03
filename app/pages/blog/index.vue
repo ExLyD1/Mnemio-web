@@ -48,6 +48,37 @@ const posts = computed(() =>
     articles.map((a) => ({ slug: a.slug, date: a.date, ...a.translations[current.value] })),
 );
 
+// Listing schema so crawlers and AI answers see the article set as one collection.
+const site = useSiteConfig();
+const base = (site.url || 'https://mnemio.xyz').replace(/\/$/, '');
+useHead({
+    script: [
+        {
+            type: 'application/ld+json',
+            key: 'ld-blog-index',
+            innerHTML: computed(() =>
+                JSON.stringify({
+                    '@context': 'https://schema.org',
+                    '@type': 'CollectionPage',
+                    url: `${base}/blog`,
+                    name: t('seo.blogTitle'),
+                    description: t('seo.blogDesc'),
+                    isPartOf: { '@id': `${base}/#website` },
+                    mainEntity: {
+                        '@type': 'ItemList',
+                        itemListElement: posts.value.map((p, i) => ({
+                            '@type': 'ListItem',
+                            position: i + 1,
+                            url: `${base}/blog/${p.slug}`,
+                            name: p.title,
+                        })),
+                    },
+                }),
+            ),
+        },
+    ],
+});
+
 const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString(current.value === 'uk' ? 'uk-UA' : 'en-US', {
         year: 'numeric',
