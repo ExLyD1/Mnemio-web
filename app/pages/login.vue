@@ -16,7 +16,9 @@
         <LoginAuthForm
             v-if="step === 'auth'"
             :initial-tab="initialTab"
-            :loading="login.loading.value || register.loading.value"
+            :loading="
+                login.loading.value || register.loading.value || requestEmailCode.loading.value
+            "
             @submit="onAuthSubmit"
         />
         <LoginRegisterEmail
@@ -51,7 +53,7 @@ definePageMeta({ layout: 'auth' });
 
 const route = useRoute();
 const authStore = useAuthStore();
-const { login, register, verifyEmail, resendOtp } = useAuth();
+const { login, register, requestEmailCode, verifyEmail, resendOtp } = useAuth();
 const toast = useToast();
 const { t } = useT();
 const { apiErrorText } = useApiError();
@@ -78,6 +80,7 @@ onMounted(() => rememberReturnTo(route.query.next));
 // Only for that boot-time restore — once the user submits the form, the
 // submit handlers own the navigation (finishAuth), so this must not race them.
 let userActed = false;
+let codeFlow = false;
 watch(
     () => authStore.isAuthenticated,
     (authed) => {
@@ -99,10 +102,24 @@ async function onAuthSubmit(payload: {
     password: string;
     activeTab: Tab;
     rememberMe: boolean;
+    method: 'code' | 'password';
 }) {
     userActed = true;
     data.email = payload.email;
     data.password = payload.password;
+
+    // Default path, both tabs: one emailed code signs up a new email or signs in
+    // an existing one. No password; works inside Threads / Instagram browsers.
+    if (payload.method === 'code') {
+        codeFlow = true;
+        const sent = await requestEmailCode.execute(payload.email);
+        if (sent) {
+            step.value = 'verify';
+        } else if (requestEmailCode.error.value) {
+            toast.error(apiErrorText(requestEmailCode.error.value));
+        }
+        return;
+    }
 
     if (payload.activeTab === 'login') {
         setRemember(payload.rememberMe);
@@ -146,11 +163,14 @@ async function onOtpSubmit(payload: { code: string }) {
 }
 
 async function onResend() {
-    const result = await resendOtp.execute();
+    // resend-otp only serves unverified accounts; the code flow also signs in verified ones.
+    const result = codeFlow
+        ? await requestEmailCode.execute(data.email)
+        : await resendOtp.execute();
     if (result) {
         toast.success(t('auth.otpResent', 'New code sent.'));
-    } else if (resendOtp.error.value) {
-        toast.error(apiErrorText(resendOtp.error.value));
+    } else if ((codeFlow ? requestEmailCode : resendOtp).error.value) {
+        toast.error(apiErrorText((codeFlow ? requestEmailCode : resendOtp).error.value));
     }
 }
 </script>
