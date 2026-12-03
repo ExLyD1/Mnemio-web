@@ -1,10 +1,14 @@
 import { useAuthStore } from '@/stores/auth';
 import { usePreferencesStore } from '@/stores/preferences';
 import { useAppearanceStore } from '@/stores/appearance';
+import { readAccessToken, syncAuthHint } from '@/utils/authToken';
 
 export default defineNuxtPlugin(async () => {
     const auth = useAuthStore();
     await auth.hydrate();
+    // Gives already-logged-in users the server hint cookie; drops a stale one.
+    // A network error keeps the token (see hydrate), so the hint stays too.
+    syncAuthHint(auth.isAuthenticated || !!readAccessToken());
     if (auth.isAuthenticated) {
         const prefs = usePreferencesStore();
         await prefs.hydrate().catch(() => {
