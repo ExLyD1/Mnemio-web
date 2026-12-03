@@ -138,6 +138,8 @@ export type AnalyticsEvent =
               order?: 'mixed' | 'by_deck';
           };
       }
+    // "Remove from Practice" on the /review hub (resets the deck's SRS progress).
+    | { name: 'practice_deck_removed'; props: { deck_id: string } }
     | {
           // A library tab / subject / language chip changed (spec 002).
           name: 'library_filter_changed';
@@ -151,7 +153,7 @@ export type AnalyticsEvent =
           name: 'card_suggestion_accepted';
           props: { kind: 'completion' | 'translation'; source: string };
       }
-    | { name: 'study_front_side_changed'; props: { front_side: 'term' | 'definition' } }
+    | { name: 'study_front_side_changed'; props: { front_side: 'term' | 'definition' | 'random' } }
     // ── AI features ───────────────────────────────────────────────────────────
     | { name: 'ai_feature_viewed'; props: { ai_feature: AiFeature; context: string } }
     | { name: 'ai_feature_started'; props: { ai_feature: AiFeature; context: string } }

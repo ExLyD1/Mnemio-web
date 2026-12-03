@@ -20,7 +20,7 @@ import {
     type ReviewOrder,
     type RunTallies,
 } from '@/utils/reviewScope';
-import type { PracticeFormat } from '@/composables/usePracticePreferences';
+import { useRoundSize, type PracticeFormat } from '@/composables/usePracticePreferences';
 import type { Card } from '@/types/deck';
 import type { PracticeMode, SrsRating } from '@/types/srs';
 import type { SessionCounts } from '@/types/session';
@@ -78,6 +78,7 @@ export const useQueuePractice = (options: {
     const { t } = useT();
     const analytics = useAnalytics();
     const isSrs = options.mode === 'srs';
+    const roundSize = useRoundSize();
     const isReview = !options.deckId;
     const loading = ref(true);
     const locked = ref(false);
@@ -237,6 +238,10 @@ export const useQueuePractice = (options: {
                 reading: card.reading ?? card.phonetic,
                 meaning: card.definition,
             })),
+            mode: options.mode,
+            format: options.format,
+            newLeft: isSrs ? srs.newLeft.value : 0,
+            nextDueAt: isSrs ? srs.nextDueAt.value : null,
         });
     };
     const withRateRetry = async <T>(request: () => Promise<T>): Promise<T> => {
@@ -402,10 +407,18 @@ export const useQueuePractice = (options: {
         resume();
     };
     const toggleShuffle = () => {
-        if (locked.value || isSrs) {
+        if (locked.value) {
             return;
         }
         shuffleEnabled.value = !shuffleEnabled.value;
+        localStorage.setItem('mnemio_shuffle_enabled', String(shuffleEnabled.value));
+        if (isSrs) {
+            // Server order comes back on the next load; turning it on mixes what's left now.
+            if (shuffleEnabled.value) {
+                srs.reshuffle();
+            }
+            return;
+        }
         const pending = knowQueue.value.slice(knowIndex.value);
         const ids = new Set(pending.map((card) => card.id));
         knowQueue.value = [
@@ -447,12 +460,16 @@ export const useQueuePractice = (options: {
                     return;
                 }
             }
+            shuffleEnabled.value = localStorage.getItem('mnemio_shuffle_enabled') !== 'false';
             if (isSrs || !options.deckId) {
                 const loaded = await srs.load({
                     deckId: options.deckId,
                     deckIds: options.deckIds,
                     order: options.order,
                     extraNew,
+                    // Deck study only: the review queue has no new cards to cap.
+                    newCap: options.deckId && isSrs ? roundSize.size.value : undefined,
+                    shuffle: isSrs && shuffleEnabled.value,
                 });
                 if (!loaded) {
                     error.value = apiErrorText(srs.fetchQueue.error.value);
@@ -465,7 +482,6 @@ export const useQueuePractice = (options: {
                 initialCards.value = [...(deck.value?.cards ?? [])];
             }
             if (!isSrs) {
-                shuffleEnabled.value = localStorage.getItem('mnemio_shuffle_enabled') !== 'false';
                 trackProgress.value = localStorage.getItem('mnemio_track_progress') !== 'false';
                 knowQueue.value = shuffleEnabled.value
                     ? shuffled(initialCards.value)

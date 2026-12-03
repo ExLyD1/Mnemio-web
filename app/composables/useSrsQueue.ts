@@ -11,7 +11,23 @@ export interface QueueLoadOptions {
     deckIds?: string[];
     extraNew?: number;
     order?: ReviewOrder;
+    /** At most this many new cards in this round (the rest stay new for "+N"). */
+    newCap?: number;
+    /** Mix the round on the client instead of the server's order. */
+    shuffle?: boolean;
 }
+
+const shuffleInPlace = <T>(items: T[]) => {
+    for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const a = items[i];
+        const b = items[j];
+        if (a !== undefined && b !== undefined) {
+            [items[i], items[j]] = [b, a];
+        }
+    }
+    return items;
+};
 
 /**
  * Server ordering is preserved; intraday repeats live in a separate timed pile.
@@ -28,6 +44,10 @@ export const useSrsQueue = (hooks: { onRateError?: () => void } = {}) => {
     const current = ref<SrsQueueItem | null>(null);
     const initial = ref<SrsQueueItem[]>([]);
     const metadata = ref<SrsQueue | null>(null);
+    // New cards left out of this round by `newCap` (still new on the server).
+    const heldBack = ref(0);
+    /** New cards still available after this round: what a "+N" would add. */
+    const newLeft = computed(() => (metadata.value?.newAvailable ?? 0) + heldBack.value);
     const scheduled = ref<Record<string, string>>({});
     const dueTime = (item: SrsQueueItem) => (item.dueAt ? Date.parse(item.dueAt) : 0);
     // by_deck: the deck order and which deck is being served.
@@ -89,7 +109,14 @@ export const useSrsQueue = (hooks: { onRateError?: () => void } = {}) => {
         const byDeck = opts.order === 'by_deck' && !!opts.deckIds?.length;
         deckOrder.value = byDeck ? [...(opts.deckIds ?? [])] : [];
         deckIndex.value = 0;
-        initial.value = byDeck ? orderByDeck(result.items, deckOrder.value) : [...result.items];
+        let items = byDeck ? orderByDeck(result.items, deckOrder.value) : [...result.items];
+        heldBack.value = 0;
+        if (opts.newCap !== undefined) {
+            let fresh = 0;
+            items = items.filter((item) => item.state !== 'new' || ++fresh <= (opts.newCap ?? 0));
+            heldBack.value = Math.max(0, fresh - opts.newCap);
+        }
+        initial.value = opts.shuffle && !byDeck ? shuffleInPlace(items) : items;
         queue.value = [];
         learning.value = [];
         for (const item of initial.value) {
@@ -153,6 +180,11 @@ export const useSrsQueue = (hooks: { onRateError?: () => void } = {}) => {
         return current.value ? true : request;
     };
 
+    // Re-mix the cards still waiting (the timed learning pile keeps its order).
+    const reshuffle = () => {
+        shuffleInPlace(queue.value);
+    };
+
     const counts = computed(() => {
         const result = { new: 0, learning: 0, review: 0 };
         for (const item of [
@@ -186,6 +218,8 @@ export const useSrsQueue = (hooks: { onRateError?: () => void } = {}) => {
         submit,
         settle,
         pending,
+        newLeft,
+        reshuffle,
         fetchQueue,
         rate,
     };

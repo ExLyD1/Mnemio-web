@@ -34,6 +34,7 @@ const options = computed(() => [
 const frontOptions = computed(() => [
     { value: 'term', label: t('study.frontSideTerm') },
     { value: 'definition', label: t('study.frontSideDefinition') },
+    { value: 'random', label: t('study.frontSideRandom') },
 ]);
 const change = async (value: string) => {
     const defaultStudyMode = value === 'srs' || value === 'know' ? value : null;
@@ -42,7 +43,7 @@ const change = async (value: string) => {
     else toast.success(t('profile.saved'));
 };
 const changeFront = (value: string) => {
-    const side = value === 'definition' ? 'definition' : 'term';
+    const side = value === 'definition' || value === 'random' ? value : 'term';
     front.set(side);
     analytics.track('study_front_side_changed', { front_side: side });
 };

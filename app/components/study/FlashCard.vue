@@ -131,7 +131,10 @@ const props = defineProps<{ card: StudyCard; revealed: boolean; reserveTopRight?
 defineEmits<{ flip: [] }>();
 
 const { t } = useT();
-const { side } = useFrontSide();
+const { side: setting } = useFrontSide();
+// 'random' flips a coin once per card (the card is re-mounted for each new one).
+const coin = Math.random() < 0.5 ? 'term' : 'definition';
+const side = computed(() => (setting.value === 'random' ? coin : setting.value));
 const frontText = computed(() => frontTextFor(props.card, side.value));
 // The back face makes the side NOT shown on the front the big heading, so the
 // reveal surfaces the answer instead of repeating the prompt in a bigger font.

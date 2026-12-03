@@ -10,7 +10,7 @@
                     ? 'border-brand ring-2 ring-brand'
                     : 'border-line hover:-translate-y-0.5 hover:border-line-strong',
             ]"
-            @click="selecting ? $emit('toggle') : $emit('open')"
+            @click="selecting && deck.due ? $emit('toggle') : $emit('open')"
         >
             <SharedCoverArt
                 :swatch="deck.coverColor ?? swatchFor(deck.deckId)"
@@ -22,12 +22,28 @@
                     {{ deck.deckTitle }}
                 </span>
                 <span class="text-small tabular-nums text-brand-muted">
-                    {{ t('review.dueCount', deck.due) }}
+                    {{
+                        deck.due
+                            ? t('review.dueCount', deck.due)
+                            : t('practice.nextReview').replace(
+                                  '{time}',
+                                  formatRelativeDue(deck.nextDueAt, locale),
+                              )
+                    }}
                 </span>
             </span>
         </button>
+        <button
+            type="button"
+            :aria-label="t('review.removeDeck').replace('{title}', deck.deckTitle)"
+            class="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full text-brand-muted opacity-0 transition hover:text-error-soft focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+            @click.stop="$emit('remove')"
+        >
+            <Trash2 class="size-4" />
+        </button>
         <!-- A separate focus target, so selecting never starts a review. -->
         <button
+            v-if="deck.due"
             type="button"
             role="checkbox"
             :aria-checked="selected"
@@ -49,8 +65,9 @@
 </template>
 
 <script setup lang="ts">
-import { Check } from 'lucide-vue-next';
+import { Check, Trash2 } from 'lucide-vue-next';
 import { swatchFor } from '@/utils/coverSwatches';
+import { formatRelativeDue } from '@/utils/format';
 import type { SrsDeckDue } from '@/types/srs';
 
 defineProps<{
@@ -59,6 +76,7 @@ defineProps<{
     selecting: boolean;
     selected: boolean;
 }>();
-defineEmits<{ open: []; toggle: [] }>();
+defineEmits<{ open: []; toggle: []; remove: [] }>();
 const { t } = useT();
+const { current: locale } = useAppLocale();
 </script>
