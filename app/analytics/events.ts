@@ -51,7 +51,10 @@ export type AnalyticsEvent =
     // Landing (H3): CTA clicks and the try-before-signup demo.
     | {
           name: 'landing_cta_clicked';
-          props: { cta: 'get_started' | 'demo_signup'; section: 'hero' | 'final' | 'demo' };
+          props: {
+              cta: 'get_started' | 'demo_signup' | 'goal';
+              section: 'hero' | 'final' | 'demo';
+          };
       }
     | {
           name: 'demo_card_answered';
@@ -78,6 +81,19 @@ export type AnalyticsEvent =
     | { name: 'onboarding_step_completed'; props: OnboardingStepProps }
     | { name: 'onboarding_skipped'; props: OnboardingStepProps }
     | { name: 'onboarding_completed'; props: { cta: 'create_deck' | 'dashboard' } }
+    // /onboarding: "What are you learning?" (asked there, or carried over from the landing page).
+    | {
+          name: 'learning_goal_selected';
+          props: { subject: Subject; source: 'onboarding' | 'landing' };
+      }
+    | {
+          name: 'onboarding_start_chosen';
+          props: {
+              choice: 'starter_deck' | 'ai_deck' | 'skip';
+              subject: Subject | 'none';
+              deck_id?: string;
+          };
+      }
     // A request behind useAsync failed. `expected` = normal-use outcome (filter it off failure
     // charts); `message` only for VALIDATION_ERROR/UNKNOWN, whose text never echoes user input.
     | {

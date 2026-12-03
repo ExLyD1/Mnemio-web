@@ -10,6 +10,8 @@ export interface PublicDiscoverParams {
     lang?: string;
     subject?: Subject;
     sort?: 'popular' | 'recent';
+    /** Hand-picked starter decks only. */
+    featured?: boolean;
 }
 
 /** A public deck page needs the cards inline so the HTML has real, indexable content. */
@@ -30,6 +32,7 @@ export const listPublicDecks = (
             lang: p.lang,
             subject: p.subject,
             sort: p.sort,
+            featured: p.featured ? 'true' : undefined,
         },
     });
 

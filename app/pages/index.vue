@@ -19,6 +19,19 @@
                         t('landing.ctaSeeHow')
                     }}</UiButton>
                 </div>
+                <!-- Quick start: the answer skips the same question in onboarding. -->
+                <p class="mt-7 text-small text-brand-muted">{{ t('landing.goalAsk') }}</p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <button
+                        v-for="s in LANDING_GOALS"
+                        :key="s"
+                        type="button"
+                        class="rounded-full border border-line-strong px-3.5 py-1.5 text-small font-semibold text-cream transition-colors hover:border-brand-bright hover:bg-brand hover:text-on-color"
+                        @click="startWithGoal(s)"
+                    >
+                        {{ subjectLabel(t, s) }}
+                    </button>
+                </div>
             </div>
 
             <!-- H3: on phones the demo sits right under the hero (most visitors never scroll to #demo). -->
@@ -208,12 +221,27 @@
 import { Upload, Wand2, Brain, Image, Flame, WifiOff } from 'lucide-vue-next';
 import { useHead, useT } from '#imports';
 import { SAMPLE_DECK } from '@/composables/useSampleDeck';
+import { subjectLabel, type Subject } from '@/utils/subjects';
+import { saveLearningGoal } from '@/utils/learningGoal';
 
 definePageMeta({ layout: 'marketing' });
 
 const { t } = useT();
 const analytics = useAnalytics();
 const MOBILE_DEMO_CARDS = 3;
+const LANDING_GOALS: Subject[] = [
+    'languages',
+    'test-prep',
+    'medicine',
+    'science',
+    'math',
+    'technology',
+];
+const startWithGoal = (s: Subject) => {
+    saveLearningGoal(s);
+    analytics.track('landing_cta_clicked', { cta: 'goal', section: 'hero' });
+    return navigateTo('/login?tab=register&from=landing_goal');
+};
 const signup = (section: 'hero' | 'final') => {
     analytics.track('landing_cta_clicked', { cta: 'get_started', section });
     return navigateTo('/login?tab=register');
