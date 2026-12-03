@@ -51,3 +51,18 @@ export const fromMinorUnits = (amount: string, currency: string): number =>
     10 **
         (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
             .maximumFractionDigits ?? 2);
+
+/** "in 3 hours" / "tomorrow" for a future ISO date; '' when missing. */
+export const formatRelativeDue = (date: string | null | undefined, locale: string): string => {
+    if (!date) {
+        return '';
+    }
+    const minutes = Math.max(1, Math.ceil((Date.parse(date) - Date.now()) / 60000));
+    const [amount, unit] =
+        minutes < 60
+            ? ([minutes, 'minute'] as const)
+            : minutes < 1440
+              ? ([Math.ceil(minutes / 60), 'hour'] as const)
+              : ([Math.ceil(minutes / 1440), 'day'] as const);
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(amount, unit);
+};

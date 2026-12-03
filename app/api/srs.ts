@@ -108,3 +108,7 @@ export const listDue = async (limit = 50): Promise<DueItem[]> => {
     const res = await http<{ items: DueItem[] }>('/srs/due', { query: { limit } });
     return res.items;
 };
+
+/** "Remove from Practice": forget the user's SRS progress for one deck. */
+export const resetDeckProgress = (deckId: string) =>
+    http<{ deleted: number }>(`/srs/decks/${deckId}/progress`, { method: 'DELETE' });

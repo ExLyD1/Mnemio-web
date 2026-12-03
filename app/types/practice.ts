@@ -1,4 +1,5 @@
-import type { SrsRating } from '@/types/srs';
+import type { PracticeMode, SrsRating } from '@/types/srs';
+import type { PracticeFormat } from '@/composables/usePracticePreferences';
 
 export interface RevisitWord {
     word: string;
@@ -15,6 +16,11 @@ export interface PracticeResult {
     timeMs: number;
     counts: Record<SrsRating, number>;
     revisit: RevisitWord[];
+    mode: PracticeMode;
+    format: PracticeFormat;
+    /** SRS: new cards still waiting after this round (what "+N" adds). */
+    newLeft: number;
+    nextDueAt: string | null;
 }
 
 export interface PracticeResultSummary extends Pick<

@@ -3,8 +3,34 @@
         <UiTabs v-model="activeTab" :tabs="tabs" class="mb-[32px]" />
 
         <div class="text-cream">
+            <!-- Google refuses sign-in inside social apps' browsers: say so, put email first. -->
+            <div
+                v-if="inApp"
+                role="note"
+                class="mb-[24px] flex flex-col gap-3 rounded-2xl border border-warn/50 bg-bg-surface p-4 text-small"
+            >
+                <p>{{ t('auth.inAppBrowser') }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <a
+                        v-if="browserUrl"
+                        :href="browserUrl"
+                        class="rounded-full bg-brand px-4 py-2 font-semibold text-on-color"
+                        @click="trackEscape('open_browser')"
+                        >{{ t('auth.openInBrowser') }}</a
+                    >
+                    <!-- iOS: x-safari-https doesn't work in every app, so copying stays as a fallback. -->
+                    <button
+                        v-if="!isAndroid"
+                        type="button"
+                        class="rounded-full bg-brand px-4 py-2 font-semibold text-on-color"
+                        @click="copyLink"
+                    >
+                        {{ t('auth.copyLink') }}
+                    </button>
+                </div>
+            </div>
             <!-- Social buttons -->
-            <div class="mb-[28px] flex gap-3">
+            <div v-if="!inApp" class="mb-[28px] flex gap-3">
                 <button
                     v-for="social in socials"
                     :key="social.label"
@@ -53,7 +79,7 @@
                     </p>
                 </div>
 
-                <div>
+                <div v-if="usePassword">
                     <UiInputField
                         v-model="password"
                         :label="t('auth.passwordLabel')"
@@ -83,11 +109,22 @@
                 :disabled="loading"
             >
                 <UiSpinner v-if="loading" size="sm" class="mr-2" />
-                {{ t(activeTab === 'login' ? 'auth.tabLogin' : 'auth.createAccount') }}
+                {{ t(usePassword ? 'auth.tabLogin' : 'auth.sendCode') }}
             </UiButton>
+            <p v-if="!usePassword" class="mt-3 text-center text-small text-brand-muted">
+                {{ t('auth.codeHint') }}
+            </p>
+            <button
+                v-if="activeTab === 'login'"
+                type="button"
+                class="mt-3 w-full text-center text-small text-brand-muted underline-offset-4 hover:text-cream hover:underline"
+                @click="usePassword = !usePassword"
+            >
+                {{ t(usePassword ? 'auth.useCode' : 'auth.usePassword') }}
+            </button>
 
             <label
-                v-if="activeTab === 'login'"
+                v-if="activeTab === 'login' && usePassword"
                 class="mt-4 flex cursor-pointer items-center gap-2 text-small text-brand-muted"
             >
                 <input v-model="rememberMe" type="checkbox" class="accent-brand" />
@@ -100,12 +137,14 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
 import { useForm, useField } from 'vee-validate';
-import { loginSchema, registerSchema } from '@/schemas/auth';
+import { emailOnlySchema, loginSchema } from '@/schemas/auth';
 import { toFormValidator } from '@/utils/zodValidator';
 import { useT } from '@/composables/useT';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { detectInAppBrowser, openInBrowserUrl, type InAppBrowser } from '@/utils/inAppBrowser';
 
 const { t } = useT();
+const toast = useToast();
 const route = useRoute();
 const analytics = useAnalytics();
 
@@ -119,18 +158,49 @@ const props = withDefaults(
 
 const emit = defineEmits<{
     submit: [
-        { email: string; password: string; activeTab: 'register' | 'login'; rememberMe: boolean },
+        {
+            email: string;
+            password: string;
+            activeTab: 'register' | 'login';
+            rememberMe: boolean;
+            method: 'code' | 'password';
+        },
     ];
 }>();
 
 const activeTab = ref<'register' | 'login'>(props.initialTab ?? 'register');
+
+// Client-only (the login page is SSR'd): detect after mount to avoid a hydration mismatch.
+const inApp = ref<InAppBrowser | null>(null);
+const browserUrl = ref<string | null>(null);
+const isAndroid = ref(false);
+onMounted(() => {
+    inApp.value = detectInAppBrowser(navigator.userAgent);
+    if (inApp.value) {
+        isAndroid.value = /Android/i.test(navigator.userAgent);
+        browserUrl.value = openInBrowserUrl(window.location.href, navigator.userAgent);
+        analytics.track('in_app_browser_banner_shown', { app: inApp.value });
+    }
+});
+const trackEscape = (action: 'open_browser' | 'copy_link') =>
+    analytics.track('in_app_browser_escape', { app: inApp.value ?? 'unknown', action });
+const copyLink = async () => {
+    trackEscape('copy_link');
+    try {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success(t('auth.linkCopied'));
+    } catch {
+        toast.info(window.location.href);
+    }
+};
 const rememberMe = ref(true);
 
-const schema = computed(() =>
-    toFormValidator(activeTab.value === 'login' ? loginSchema : registerSchema),
-);
+// Email code by default (works everywhere, no password to invent); existing
+// users can still sign in with their password from the Log in tab.
+const usePassword = ref(false);
+const schema = computed(() => toFormValidator(usePassword.value ? loginSchema : emailOnlySchema));
 
-const { handleSubmit, resetForm } = useForm<{ email: string; password: string }>({
+const { handleSubmit, resetForm } = useForm<{ email: string; password?: string }>({
     validationSchema: schema,
     initialValues: { email: '', password: '' },
 });
@@ -141,17 +211,23 @@ const { value: password, errorMessage: passwordError } = useField<string>('passw
 const isEmailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value ?? ''));
 const isPasswordValid = computed(() => (password.value?.length ?? 0) >= 8);
 
-watch(activeTab, () => resetForm());
+watch(activeTab, (tab) => {
+    if (tab === 'register') usePassword.value = false;
+    resetForm();
+});
 
 const onSubmit = handleSubmit((values) => {
-    if (activeTab.value === 'register') {
-        analytics.track('signup_started', { method: 'email', entry_point: entryPoint() });
-    }
+    // Login is its own event, so the signup funnel counts only new accounts.
+    analytics.track(activeTab.value === 'register' ? 'signup_started' : 'login_started', {
+        method: 'email',
+        entry_point: entryPoint(),
+    });
     emit('submit', {
         email: values.email,
-        password: values.password,
+        password: usePassword.value ? (values.password ?? '') : '',
         activeTab: activeTab.value,
         rememberMe: rememberMe.value,
+        method: usePassword.value ? 'password' : 'code',
     });
 });
 
@@ -199,9 +275,10 @@ const onSocial = async (social: Social) => {
     if (!social.enabled || social.provider !== 'google' || googleBusy.value) {
         return;
     }
-    if (activeTab.value === 'register') {
-        analytics.track('signup_started', { method: 'google', entry_point: entryPoint() });
-    }
+    analytics.track(activeTab.value === 'register' ? 'signup_started' : 'login_started', {
+        method: 'google',
+        entry_point: entryPoint(),
+    });
     const base = oauthBase.value;
     // returnOrigin tells the backend which frontend to redirect back to once
     // the OAuth round-trip completes (dev.mnemio.xyz, mnemio.xyz, localhost,

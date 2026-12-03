@@ -545,7 +545,7 @@ const cardTypes = computed<{ value: 'basic' | 'cloze' | 'image'; label: string; 
 const mimiOpen = ref(false);
 const imageOpen = ref(false);
 const ankiOpen = ref(false);
-const onImageCreated = (deckId: string) => navigateTo(`/decks/${deckId}`);
+const onImageCreated = (deckId: string) => navigateTo(`/decks/${deckId}?created=1`);
 const chatBodyEl = ref<HTMLElement | null>(null);
 const messages = ref<ChatMsg[]>([]);
 const chatInput = ref('');
@@ -555,6 +555,20 @@ const aiSource = ref('en');
 const aiTarget = ref('es');
 const aiCount = ref(12);
 const lastTopic = ref('');
+
+// From onboarding: /decks/create?ai=1&topic=…&from=uk&to=en opens Mimi and starts generating.
+const route = useRoute();
+onMounted(() => {
+    if (route.query.ai !== '1') return;
+    mimiOpen.value = true;
+    if (typeof route.query.from === 'string') aiSource.value = route.query.from;
+    if (typeof route.query.to === 'string') aiTarget.value = route.query.to;
+    const topic = typeof route.query.topic === 'string' ? route.query.topic.trim() : '';
+    if (topic.length >= 2) {
+        messages.value.push({ role: 'user', text: topic });
+        void generate(topic);
+    }
+});
 
 const scrollToBottom = () => {
     nextTick(() => {
@@ -727,7 +741,7 @@ const onAccept = async (d: AiDeckDraft) => {
         });
         toast.success(t('deck.aiCreated'));
         notifications.announce(newAchievements);
-        await navigateTo(`/decks/${deck.id}`);
+        await navigateTo(`/decks/${deck.id}?created=1`);
     } catch {
         toast.error(t('deck.aiCreateError'));
     } finally {

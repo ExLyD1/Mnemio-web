@@ -12,6 +12,7 @@
 </template>
 
 <script setup lang="ts">
+import { detectInAppBrowser } from '@/utils/inAppBrowser';
 import { useT } from '#imports';
 
 definePageMeta({ layout: 'auth' });
@@ -30,6 +31,15 @@ const KNOWN = new Set([
     'exchange_failed',
     'missing_code',
 ]);
+
+const analytics = useAnalytics();
+onMounted(() => {
+    const reason = typeof route.query.reason === 'string' ? route.query.reason : 'unknown';
+    analytics.track('signup_failed', {
+        reason,
+        in_app_browser: detectInAppBrowser(navigator.userAgent) ?? 'none',
+    });
+});
 
 const message = computed(() => {
     const reason = typeof route.query.reason === 'string' ? route.query.reason : '';

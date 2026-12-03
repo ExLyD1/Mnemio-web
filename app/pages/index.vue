@@ -12,16 +12,37 @@
                     {{ t('landing.heroBody') }}
                 </p>
                 <div class="mt-7 flex flex-wrap gap-3">
-                    <UiButton variant="primary" @click="navigateTo('/login?tab=register')">
+                    <UiButton variant="primary" @click="signup('hero')">
                         {{ t('landing.ctaGetStartedFree') }}
                     </UiButton>
                     <UiButton variant="ghost" @click="scrollTo('#how')">{{
                         t('landing.ctaSeeHow')
                     }}</UiButton>
                 </div>
+                <!-- Quick start: the answer skips the same question in onboarding. -->
+                <p class="mt-7 text-small text-brand-muted">{{ t('landing.goalAsk') }}</p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <button
+                        v-for="s in LANDING_GOALS"
+                        :key="s"
+                        type="button"
+                        class="rounded-full border border-line-strong px-3.5 py-1.5 text-small font-semibold text-cream transition-colors hover:border-brand-bright hover:bg-brand hover:text-on-color"
+                        @click="startWithGoal(s)"
+                    >
+                        {{ subjectLabel(t, s) }}
+                    </button>
+                </div>
             </div>
 
-            <div class="relative grid place-items-center py-8">
+            <!-- H3: on phones the demo sits right under the hero (most visitors never scroll to #demo). -->
+            <div class="lg:hidden">
+                <p class="mb-3 text-center text-eyebrow uppercase text-brand-muted">
+                    {{ t('landing.tryNow').replace('{n}', String(MOBILE_DEMO_CARDS)) }}
+                </p>
+                <LandingDemo :limit="MOBILE_DEMO_CARDS" section="hero" />
+            </div>
+
+            <div class="relative hidden place-items-center py-8 lg:grid">
                 <div class="card-stack relative h-[260px] w-[320px]">
                     <div
                         v-for="(c, i) in heroCards"
@@ -86,7 +107,7 @@
         </section>
 
         <!-- Interactive demo -->
-        <section id="demo" class="border-y border-line bg-bg-surface/40">
+        <section id="demo" class="hidden border-y border-line bg-bg-surface/40 lg:block">
             <div class="mx-auto max-w-[1080px] px-6 py-16">
                 <div class="mb-8 text-center">
                     <p class="text-eyebrow uppercase text-brand-muted">
@@ -96,7 +117,7 @@
                         {{ t('landing.demoTitle') }}
                     </h2>
                 </div>
-                <LandingDemo />
+                <LandingDemo section="demo" />
             </div>
         </section>
 
@@ -184,7 +205,7 @@
                     {{ t('landing.finalCtaBody') }}
                 </p>
                 <div class="mt-6 flex justify-center gap-3">
-                    <UiButton variant="primary" @click="navigateTo('/login?tab=register')">
+                    <UiButton variant="primary" @click="signup('final')">
                         {{ t('landing.ctaGetStartedFree') }}
                     </UiButton>
                     <UiButton variant="ghost" @click="navigateTo('/discover')">
@@ -200,10 +221,31 @@
 import { Upload, Wand2, Brain, Image, Flame, WifiOff } from 'lucide-vue-next';
 import { useHead, useT } from '#imports';
 import { SAMPLE_DECK } from '@/composables/useSampleDeck';
+import { subjectLabel, type Subject } from '@/utils/subjects';
+import { saveLearningGoal } from '@/utils/learningGoal';
 
 definePageMeta({ layout: 'marketing' });
 
 const { t } = useT();
+const analytics = useAnalytics();
+const MOBILE_DEMO_CARDS = 3;
+const LANDING_GOALS: Subject[] = [
+    'languages',
+    'test-prep',
+    'medicine',
+    'science',
+    'math',
+    'technology',
+];
+const startWithGoal = (s: Subject) => {
+    saveLearningGoal(s);
+    analytics.track('landing_cta_clicked', { cta: 'goal', section: 'hero' });
+    return navigateTo('/login?tab=register&from=landing_goal');
+};
+const signup = (section: 'hero' | 'final') => {
+    analytics.track('landing_cta_clicked', { cta: 'get_started', section });
+    return navigateTo('/login?tab=register');
+};
 
 useSeo({ title: t('seo.homeTitle'), description: t('seo.homeDesc') });
 

@@ -46,20 +46,30 @@
                         {{ resultHeading }}<template v-if="name">,<br />{{ name }}</template
                         >.
                     </h1>
+                    <p v-if="nextReview" class="text-lg text-cream-dim">
+                        {{ t('practice.nextReview').replace('{time}', nextReview) }}
+                    </p>
                     <div class="mt-6 flex flex-wrap gap-3">
                         <NuxtLink
-                            :to="`/study/${deckId}`"
-                            class="inline-flex items-center justify-center gap-1 rounded-[14px] border border-line-strong bg-transparent px-[26px] py-[15px] text-base font-bold transition-colors hover:bg-bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple"
+                            :to="primary.to"
+                            class="inline-flex items-center justify-center rounded-[14px] border border-transparent bg-purple px-[26px] py-[15px] text-base font-bold text-on-accent transition-colors hover:bg-purple/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple"
                         >
-                            <span aria-hidden="true">↻</span> {{ t('study.studyAgain') }}
+                            {{ primary.label }}
                         </NuxtLink>
                         <NuxtLink
                             :to="`/decks/${deckId}`"
-                            class="inline-flex items-center justify-center rounded-[14px] border border-transparent bg-purple px-[26px] py-[15px] text-base font-bold text-on-accent transition-colors hover:bg-purple/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple"
+                            class="inline-flex items-center justify-center gap-1 rounded-[14px] border border-line-strong bg-transparent px-[26px] py-[15px] text-base font-bold transition-colors hover:bg-bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple"
                         >
                             {{ t('study.backToDeck') }}
                         </NuxtLink>
                     </div>
+                    <NuxtLink
+                        v-if="extraCount"
+                        :to="practiceLink"
+                        class="text-small text-brand-muted underline-offset-4 hover:text-cream hover:underline"
+                    >
+                        {{ t('practice.anyway') }}
+                    </NuxtLink>
                 </div>
 
                 <div
@@ -156,6 +166,8 @@ import { useAuthStore, useT } from '#imports';
 import { useAppearanceStore } from '@/stores/appearance';
 import { usePracticeStore } from '@/stores/practice';
 import type { PracticeResultSummary } from '@/types/practice';
+import { useRoundSize } from '@/composables/usePracticePreferences';
+import { formatRelativeDue } from '@/utils/format';
 
 definePageMeta({ layout: 'study' });
 
@@ -169,7 +181,27 @@ const { t } = useT();
 
 useSeo({ title: t('seo.studyTitle'), description: t('seo.appDesc'), noindex: true });
 
-const result = computed(() => practiceStore.lastResult);
+// A stored result from another deck (e.g. an old tab) must not show here.
+const result = computed(() =>
+    practiceStore.lastResult?.deckId === deckId.value ? practiceStore.lastResult : null,
+);
+const { current: locale } = useAppLocale();
+const round = useRoundSize();
+const nextReview = computed(() => formatRelativeDue(result.value?.nextDueAt, locale.value));
+const studyPath = computed(() => `/study/${deckId.value}/${result.value?.format ?? 'flashcard'}`);
+const practiceLink = computed(() => `${studyPath.value}?mode=know`);
+// SRS with new cards left: "+N new cards" leads; otherwise practise the deck again.
+const extraCount = computed(() =>
+    result.value?.mode === 'srs' ? Math.min(round.size.value, result.value.newLeft ?? 0) : 0,
+);
+const primary = computed(() =>
+    extraCount.value
+        ? {
+              to: `${studyPath.value}?mode=srs&extra=${extraCount.value}`,
+              label: t('practice.extraNew').replace('{n}', String(extraCount.value)),
+          }
+        : { to: practiceLink.value, label: t('study.practiceAgain') },
+);
 const previousResult = computed(() => practiceStore.previousResult);
 const name = computed(() => auth.currentUser?.displayName ?? auth.currentUser?.username ?? '');
 

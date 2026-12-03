@@ -48,6 +48,27 @@ export type AnalyticsEvent =
     // ── Lifecycle / acquisition ───────────────────────────────────────────────
     | { name: 'app_opened'; props: { is_authenticated: boolean; entry_path: string } }
     | { name: 'signup_started'; props: { method: 'email' | 'google'; entry_point: string } }
+    // Landing (H3): CTA clicks and the try-before-signup demo.
+    | {
+          name: 'landing_cta_clicked';
+          props: {
+              cta: 'get_started' | 'demo_signup' | 'goal';
+              section: 'hero' | 'final' | 'demo';
+          };
+      }
+    | {
+          name: 'demo_card_answered';
+          props: { position: number; card_count: number; good: boolean; section: 'hero' | 'demo' };
+      }
+    | { name: 'demo_completed'; props: { score: number; section: 'hero' | 'demo' } }
+    | { name: 'login_started'; props: { method: 'email' | 'google'; entry_point: string } }
+    // A sign-in/up that ended on /auth/oauth/error (reason = server code).
+    | { name: 'signup_failed'; props: { reason: string; in_app_browser: string } }
+    | { name: 'in_app_browser_banner_shown'; props: { app: string } }
+    | {
+          name: 'in_app_browser_escape';
+          props: { app: string; action: 'open_browser' | 'copy_link' };
+      }
     | {
           name: 'email_verification_failed';
           props: { error_code: string };
@@ -60,6 +81,19 @@ export type AnalyticsEvent =
     | { name: 'onboarding_step_completed'; props: OnboardingStepProps }
     | { name: 'onboarding_skipped'; props: OnboardingStepProps }
     | { name: 'onboarding_completed'; props: { cta: 'create_deck' | 'dashboard' } }
+    // /onboarding: "What are you learning?" (asked there, or carried over from the landing page).
+    | {
+          name: 'learning_goal_selected';
+          props: { subject: Subject; source: 'onboarding' | 'landing' };
+      }
+    | {
+          name: 'onboarding_start_chosen';
+          props: {
+              choice: 'starter_deck' | 'ai_deck' | 'skip';
+              subject: Subject | 'none';
+              deck_id?: string;
+          };
+      }
     // A request behind useAsync failed. `expected` = normal-use outcome (filter it off failure
     // charts); `message` only for VALIDATION_ERROR/UNKNOWN, whose text never echoes user input.
     | {
@@ -108,8 +142,20 @@ export type AnalyticsEvent =
       }
     | {
           name: 'study_card_answered';
-          props: { study_mode: StudyModeProp; deck_id: string; correct: boolean; grade?: Grade };
+          props: {
+              study_mode: StudyModeProp;
+              deck_id: string;
+              correct: boolean;
+              grade?: Grade;
+              /** 1-based answer number in this round, and the round's size. */
+              position?: number;
+              card_count?: number;
+              srs?: boolean;
+          };
       }
+    // H1: "Learn the first 5" on a freshly created deck.
+    | { name: 'first_round_offer_clicked'; props: { deck_id: string; card_count: number } }
+    | { name: 'first_round_offer_shown'; props: { deck_id: string } }
     | {
           name: 'study_session_abandoned';
           props: {
@@ -138,6 +184,8 @@ export type AnalyticsEvent =
               order?: 'mixed' | 'by_deck';
           };
       }
+    // "Remove from Practice" on the /review hub (resets the deck's SRS progress).
+    | { name: 'practice_deck_removed'; props: { deck_id: string } }
     | {
           // A library tab / subject / language chip changed (spec 002).
           name: 'library_filter_changed';
@@ -151,7 +199,7 @@ export type AnalyticsEvent =
           name: 'card_suggestion_accepted';
           props: { kind: 'completion' | 'translation'; source: string };
       }
-    | { name: 'study_front_side_changed'; props: { front_side: 'term' | 'definition' } }
+    | { name: 'study_front_side_changed'; props: { front_side: 'term' | 'definition' | 'random' } }
     // ── AI features ───────────────────────────────────────────────────────────
     | { name: 'ai_feature_viewed'; props: { ai_feature: AiFeature; context: string } }
     | { name: 'ai_feature_started'; props: { ai_feature: AiFeature; context: string } }

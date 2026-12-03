@@ -3,7 +3,17 @@ import type { PracticeResult, PracticeResultSummary } from '@/types/practice';
 
 /** Holds the most recent completed-session result for the Session Summary page. */
 export const usePracticeStore = defineStore('practice', () => {
-    const lastResult = ref<PracticeResult | null>(null);
+    const RESULT_KEY = 'mnemio:sessionResult';
+    const readStored = (): PracticeResult | null => {
+        try {
+            const raw = import.meta.client ? sessionStorage.getItem(RESULT_KEY) : null;
+            return raw ? (JSON.parse(raw) as PracticeResult) : null;
+        } catch {
+            return null;
+        }
+    };
+    // Kept in sessionStorage so a reload of the results page still shows them.
+    const lastResult = ref<PracticeResult | null>(readStored());
     const previousResult = ref<PracticeResultSummary | null>(null);
 
     const setResult = (result: PracticeResult): void => {
@@ -14,6 +24,11 @@ export const usePracticeStore = defineStore('practice', () => {
             return;
         }
 
+        try {
+            sessionStorage.setItem(RESULT_KEY, JSON.stringify(result));
+        } catch {
+            // A reload just shows the empty state.
+        }
         const key = `mnemio:lastResult:${result.deckId}`;
         try {
             const stored = localStorage.getItem(key);
@@ -61,6 +76,9 @@ export const usePracticeStore = defineStore('practice', () => {
     };
 
     const clear = (): void => {
+        if (import.meta.client) {
+            sessionStorage.removeItem(RESULT_KEY);
+        }
         lastResult.value = null;
         previousResult.value = null;
     };

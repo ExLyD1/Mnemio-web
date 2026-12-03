@@ -37,6 +37,9 @@ export const loginSchema = z.object({
 
 export const registerSchema = loginSchema;
 
+/** Passwordless: just an email; the server sends a 6-digit code. */
+export const emailOnlySchema = loginSchema.pick({ email: true });
+
 export const otpSchema = z.object({
     code: z.string().regex(/^\d{6}$/, 'auth.errors.code_invalid'),
 });

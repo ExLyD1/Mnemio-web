@@ -39,8 +39,12 @@
         </UiEmptyState>
 
         <template v-else>
+            <p v-if="!totalDue" class="text-body text-cream">
+                {{ t('review.allCaughtUpTitle') }} {{ caughtUpMessage }}
+            </p>
             <!-- Start bar: inline on desktop, a sticky bottom bar on mobile while selecting. -->
             <div
+                v-if="totalDue"
                 :class="[
                     'flex flex-wrap items-center gap-3',
                     selecting
@@ -67,7 +71,7 @@
                     {{ t('review.clearSelection') }}
                 </UiButton>
             </div>
-            <p v-if="!selecting" class="-mt-3 text-small text-brand-muted">
+            <p v-if="totalDue && !selecting" class="-mt-3 text-small text-brand-muted">
                 {{ t('review.hubHint') }}
             </p>
 
@@ -77,18 +81,32 @@
                         :deck="deck"
                         :selecting="selecting"
                         :selected="selected.has(deck.deckId)"
-                        @open="startDeck(deck.deckId)"
+                        @open="
+                            deck.due ? startDeck(deck.deckId) : navigateTo(`/decks/${deck.deckId}`)
+                        "
                         @toggle="toggle(deck.deckId)"
+                        @remove="removing = deck"
                     />
                 </li>
             </ul>
         </template>
+        <UiConfirmDialog
+            :model-value="!!removing"
+            :title="t('review.removeTitle')"
+            :message="t('review.removeMessage').replace('{title}', removing?.deckTitle ?? '')"
+            :confirm-label="t('review.removeConfirm')"
+            :loading="resetDeck.loading.value"
+            destructive
+            @update:model-value="!$event && (removing = null)"
+            @confirm="confirmRemove"
+        />
     </section>
 </template>
 
 <script setup lang="ts">
 import { CheckCheck } from 'lucide-vue-next';
 import { useSrsStore } from '@/stores/srs';
+import { formatRelativeDue } from '@/utils/format';
 import { useAsync } from '@/composables/useAsync';
 import { usePracticePreferences } from '@/composables/usePracticePreferences';
 import {
@@ -97,7 +115,7 @@ import {
     type ReviewOrder,
     type ReviewScope,
 } from '@/utils/reviewScope';
-import type { PracticeMode } from '@/types/srs';
+import type { PracticeMode, SrsDeckDue } from '@/types/srs';
 
 const { t } = useT();
 const { current: locale } = useAppLocale();
@@ -107,6 +125,23 @@ const analytics = useAnalytics();
 const srs = useSrsStore();
 const prefs = usePracticePreferences();
 const fetchAll = useAsync(srs.fetchAll);
+const resetDeck = useAsync(srs.resetDeck);
+// "Remove from Practice" resets the deck's SRS progress, after a confirmation.
+const removing = ref<SrsDeckDue | null>(null);
+const confirmRemove = async () => {
+    const deck = removing.value;
+    if (!deck) return;
+    await resetDeck.execute(deck.deckId);
+    if (resetDeck.error.value) {
+        toast.error(apiErrorText(resetDeck.error.value));
+        return;
+    }
+    const next = new Set(selected.value);
+    next.delete(deck.deckId);
+    selected.value = next;
+    removing.value = null;
+    analytics.track('practice_deck_removed', { deck_id: deck.deckId });
+};
 
 const ready = ref(false);
 const loading = computed(() => !ready.value || fetchAll.loading.value);
@@ -175,18 +210,7 @@ const caughtUpMessage = computed(() => {
     if (!next) {
         return '';
     }
-    const minutes = Math.max(1, Math.ceil((Date.parse(next) - Date.now()) / 60000));
-    const unit = minutes < 60 ? 'minute' : minutes < 1440 ? 'hour' : 'day';
-    const amount =
-        unit === 'minute'
-            ? minutes
-            : unit === 'hour'
-              ? Math.ceil(minutes / 60)
-              : Math.ceil(minutes / 1440);
-    const when = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(
-        amount,
-        unit,
-    );
+    const when = formatRelativeDue(next, locale.value);
     return t('review.nextReviewAt').replace('{when}', when);
 });
 

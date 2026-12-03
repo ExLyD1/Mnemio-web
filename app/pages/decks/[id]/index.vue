@@ -335,6 +335,26 @@
             }"
             @done="onAiDone"
         />
+        <!-- H1: only after a user's very first deck, offer one short first round. -->
+        <UiModal
+            v-model="firstRoundOpen"
+            size="sm"
+            @update:model-value="!$event && closeFirstRound()"
+        >
+            <div class="flex flex-col items-center gap-4 text-center">
+                <SharedMimi mood="good" :size="96" />
+                <h2 class="font-display text-h2 text-cream">{{ t('deck.readyTitle') }}</h2>
+                <p class="text-body text-cream-dim">
+                    {{ t('deck.firstRoundBody').replace('{n}', String(FIRST_ROUND)) }}
+                </p>
+                <UiButton variant="primary" class="w-full" @click="startFirstRound">
+                    {{ t('deck.learnFirst').replace('{n}', String(FIRST_ROUND)) }}
+                </UiButton>
+                <UiButton variant="ghost" class="w-full" @click="closeFirstRound">
+                    {{ t('deck.later') }}
+                </UiButton>
+            </div>
+        </UiModal>
     </section>
 </template>
 
@@ -363,7 +383,7 @@ definePageMeta({ layout: 'default' });
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 
-const { store, fetchOne, remove } = useDecks();
+const { store, fetchOne, fetchList, remove } = useDecks();
 const { updateCard, deleteCard } = useCards();
 const srs = useSrsStore();
 const toast = useToast();
@@ -477,6 +497,34 @@ const EMPTY_STATS: DeckStats = {
 
 const swatch = computed(() => store.deck?.coverColor ?? swatchFor(id.value));
 const deckStat = computed(() => store.deck?.stats ?? EMPTY_STATS);
+const FIRST_ROUND = 5;
+const FIRST_ROUND_SEEN = 'mnemio_first_round_offered';
+const firstRoundOpen = ref(false);
+// Only a learner's very first deck: someone with other decks (a tutor making a
+// 7th deck for a student) or any study history never sees it, and it shows once.
+const maybeOfferFirstRound = async () => {
+    if (route.query.created !== '1' || localStorage.getItem(FIRST_ROUND_SEEN)) return;
+    if (!store.deck?.cards.length) return;
+    await Promise.all([fetchList.execute({ force: true }), srs.fetchAll().catch(() => {})]);
+    const firstDeck = store.total <= 1;
+    const neverStudied = Object.keys(srs.progress).length === 0;
+    if (firstDeck && neverStudied) {
+        firstRoundOpen.value = true;
+        localStorage.setItem(FIRST_ROUND_SEEN, '1');
+        analytics.track('first_round_offer_shown', { deck_id: id.value });
+    }
+};
+const closeFirstRound = () => {
+    firstRoundOpen.value = false;
+    navigateTo({ query: {} }, { replace: true });
+};
+const startFirstRound = () => {
+    analytics.track('first_round_offer_clicked', {
+        deck_id: id.value,
+        card_count: store.deck?.cards.length ?? 0,
+    });
+    return navigateTo(`/study/${id.value}/flashcard?mode=srs&first=${FIRST_ROUND}`);
+};
 const eyebrow = computed(() => (store.deck ? subjectLabel(t, store.deck.subject) : ''));
 // Spells out the language pair the "XX → YY" line compresses.
 const langHint = computed(() => {
@@ -633,6 +681,7 @@ const load = async () => {
     // SRS enriches card state chips; it should not block first paint of the deck.
     srs.fetchAll().catch(() => {});
     loading.value = false;
+    void maybeOfferFirstRound();
 };
 
 const onCopy = async () => {

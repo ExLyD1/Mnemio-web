@@ -9,6 +9,7 @@ import { useApiError } from '@/composables/useApiError';
 import { useToast } from '@/composables/useToast';
 import { useT } from '@/composables/useT';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { analyticsState } from '@/analytics/client';
 import {
     flushPlan,
     newRunId,
@@ -20,11 +21,12 @@ import {
     type ReviewOrder,
     type RunTallies,
 } from '@/utils/reviewScope';
-import type { PracticeFormat } from '@/composables/usePracticePreferences';
+import { useRoundSize, type PracticeFormat } from '@/composables/usePracticePreferences';
 import type { Card } from '@/types/deck';
 import type { PracticeMode, SrsRating } from '@/types/srs';
 import type { SessionCounts } from '@/types/session';
 
+const TRACK_FIRST_CARDS = 10;
 const emptyCounts = (): SessionCounts => ({ again: 0, hard: 0, good: 0, easy: 0 });
 // Leaving a review waits this long for its session stats to save, then goes
 // anyway (the writes carry on in the background).
@@ -61,8 +63,13 @@ export const useQueuePractice = (options: {
     mode: PracticeMode;
     format: PracticeFormat;
     resume?: boolean;
+    newCap?: number;
 }) => {
-    const srs = useSrsQueue();
+    const toast = useToast();
+    const { apiErrorText } = useApiError();
+    const report = (err: { code?: string; message?: string } | null) =>
+        toast.error(apiErrorText(err));
+    const srs = useSrsQueue({ onRateError: () => report(srs.rate.error.value) });
     const decks = useDecks();
     const sessions = useSessionsStore();
     const startRecord = useAsync(sessions.start);
@@ -71,11 +78,10 @@ export const useQueuePractice = (options: {
     const exitRecord = useAsync(sessions.exit);
     const resumeRecord = useAsync(sessions.resume);
     const resultStore = usePracticeStore();
-    const toast = useToast();
     const { t } = useT();
-    const { apiErrorText } = useApiError();
     const analytics = useAnalytics();
     const isSrs = options.mode === 'srs';
+    const roundSize = useRoundSize();
     const isReview = !options.deckId;
     const loading = ref(true);
     const locked = ref(false);
@@ -141,8 +147,6 @@ export const useQueuePractice = (options: {
         return titles;
     });
 
-    const report = (err: { code?: string; message?: string } | null) =>
-        toast.error(apiErrorText(err));
     const syncRecord = async () => {
         if (!recordDeckId) {
             return true;
@@ -162,7 +166,27 @@ export const useQueuePractice = (options: {
         }
         return !!saved;
     };
+    // Progress PATCHes run in the background, coalesced: while one is in
+    // flight, later answers only bump `syncWanted` and one more sync follows.
+    let syncing: Promise<boolean> | null = null;
+    let syncWanted = 0;
+    const queueSync = () => {
+        syncWanted += 1;
+        syncing ??= (async () => {
+            let ok = true;
+            let done = 0;
+            while (ok && done !== syncWanted) {
+                done = syncWanted;
+                ok = await syncRecord();
+            }
+            return ok;
+        })().finally(() => {
+            syncing = null;
+        });
+    };
     const closeRecord = async () => {
+        await srs.settle();
+        await syncing;
         if (!recordDeckId) {
             return true;
         }
@@ -217,6 +241,10 @@ export const useQueuePractice = (options: {
                 reading: card.reading ?? card.phonetic,
                 meaning: card.definition,
             })),
+            mode: options.mode,
+            format: options.format,
+            newLeft: isSrs ? srs.newLeft.value : 0,
+            nextDueAt: isSrs ? srs.nextDueAt.value : null,
         });
     };
     const withRateRetry = async <T>(request: () => Promise<T>): Promise<T> => {
@@ -323,8 +351,8 @@ export const useQueuePractice = (options: {
             if (!isReview && !(await ensureRecord(card))) {
                 return;
             }
+            // Errors surface through onRateError (the request runs in the background).
             if (isSrs && !(await srs.submit(rating))) {
-                report(srs.rate.error.value);
                 return;
             }
             const correct = rating !== 'again';
@@ -338,6 +366,19 @@ export const useQueuePractice = (options: {
                 recordCounts.value[rating] += 1;
             }
             answers.value += 1;
+            // The first cards of a round always (that is where people drop off), the rest sampled.
+            if (answers.value <= TRACK_FIRST_CARDS || Math.random() < analyticsState.cardSampling) {
+                analytics.track('study_card_answered', {
+                    study_mode:
+                        options.format === 'multiple-choice' ? 'multiple_choice' : 'flashcard',
+                    deck_id: card.deckId,
+                    correct,
+                    grade: rating,
+                    position: answers.value,
+                    card_count: initialCards.value.length,
+                    srs: isSrs,
+                });
+            }
             streak.value = correct ? streak.value + 1 : 0;
             unknown.value = unknown.value.filter((c) => c.id !== card.id);
             if (!correct) {
@@ -348,7 +389,7 @@ export const useQueuePractice = (options: {
             }
             // A successful rating must never be resubmitted if recording stats fails.
             if (!isReview) {
-                await syncRecord();
+                queueSync();
             }
             // Re-read after advance(): Vue computed refs change across the awaited rating.
             if (isSrs ? !srs.current.value : knowIndex.value >= knowQueue.value.length) {
@@ -382,10 +423,18 @@ export const useQueuePractice = (options: {
         resume();
     };
     const toggleShuffle = () => {
-        if (locked.value || isSrs) {
+        if (locked.value) {
             return;
         }
         shuffleEnabled.value = !shuffleEnabled.value;
+        localStorage.setItem('mnemio_shuffle_enabled', String(shuffleEnabled.value));
+        if (isSrs) {
+            // Server order comes back on the next load; turning it on mixes what's left now.
+            if (shuffleEnabled.value) {
+                srs.reshuffle();
+            }
+            return;
+        }
         const pending = knowQueue.value.slice(knowIndex.value);
         const ids = new Set(pending.map((card) => card.id));
         knowQueue.value = [
@@ -427,12 +476,19 @@ export const useQueuePractice = (options: {
                     return;
                 }
             }
+            shuffleEnabled.value = localStorage.getItem('mnemio_shuffle_enabled') !== 'false';
             if (isSrs || !options.deckId) {
                 const loaded = await srs.load({
                     deckId: options.deckId,
                     deckIds: options.deckIds,
                     order: options.order,
                     extraNew,
+                    // Deck study only: the review queue has no new cards to cap.
+                    newCap:
+                        options.deckId && isSrs
+                            ? (options.newCap ?? roundSize.size.value)
+                            : undefined,
+                    shuffle: isSrs && shuffleEnabled.value,
                 });
                 if (!loaded) {
                     error.value = apiErrorText(srs.fetchQueue.error.value);
@@ -445,7 +501,6 @@ export const useQueuePractice = (options: {
                 initialCards.value = [...(deck.value?.cards ?? [])];
             }
             if (!isSrs) {
-                shuffleEnabled.value = localStorage.getItem('mnemio_shuffle_enabled') !== 'false';
                 trackProgress.value = localStorage.getItem('mnemio_track_progress') !== 'false';
                 knowQueue.value = shuffleEnabled.value
                     ? shuffled(initialCards.value)

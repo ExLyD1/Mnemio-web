@@ -97,6 +97,13 @@ export const useSrsStore = defineStore('srs', () => {
 
     const fetchQueue = (scope: QueueScope = {}) => srsApi.getQueue(scope);
 
+    const resetDeck = async (deckId: string) => {
+        await srsApi.resetDeckProgress(deckId);
+        byDeck.value = byDeck.value.filter((deck) => deck.deckId !== deckId);
+        dueCards.value = dueCards.value.filter((item) => item.card.deckId !== deckId);
+        fetchedAt = 0;
+    };
+
     return {
         progress,
         dueCards,
@@ -107,5 +114,6 @@ export const useSrsStore = defineStore('srs', () => {
         fetchAll,
         rate,
         fetchQueue,
+        resetDeck,
     };
 });

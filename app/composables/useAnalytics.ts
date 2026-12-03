@@ -101,10 +101,15 @@ export const useAnalytics = () => {
     // callback). Fired on initial load + every SPA route change.
     const trackPageview = (path?: string) => {
         withMp((mp) => {
+            // /auth/* URLs carry one-time OAuth codes: never send their query string.
+            const authPage = window.location.pathname.startsWith('/auth/');
             const props = {
                 current_url_path: window.location.pathname,
-                current_url_search: window.location.search,
+                current_url_search: authPage ? '' : window.location.search,
                 current_page_title: document.title,
+                ...(authPage
+                    ? { $current_url: window.location.origin + window.location.pathname }
+                    : {}),
                 ...(path ? { path } : {}),
             };
             if (logging) {

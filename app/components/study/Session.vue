@@ -19,6 +19,15 @@
                     }}
                 </span>
             </div>
+            <StudySettings
+                v-if="studyCard"
+                :shuffle="practice.shuffleEnabled.value"
+                :track="mode === 'know' ? practice.trackProgress.value : undefined"
+                :round-size-shown="!!deckId && mode === 'srs'"
+                :disabled="practice.locked.value"
+                @toggle-shuffle="practice.toggleShuffle"
+                @update:track="setTrack"
+            />
             <UiButton
                 variant="ghost"
                 class="!py-2 !text-small"
@@ -123,10 +132,10 @@
                 </p>
                 <div v-if="mode === 'srs'" class="flex flex-wrap justify-center gap-3">
                     <UiButton
-                        v-if="practice.srs.metadata.value?.newAvailable"
+                        v-if="extraCount"
                         :disabled="practice.locked.value"
-                        @click="practice.initialize(20)"
-                        >{{ t('practice.extraNew') }}</UiButton
+                        @click="practice.initialize(round.size.value)"
+                        >{{ t('practice.extraNew').replace('{n}', String(extraCount)) }}</UiButton
                     >
                     <UiButton variant="ghost" @click="practiceAnyway">{{
                         t('practice.anyway')
@@ -135,12 +144,6 @@
                 <p v-if="practice.answers.value" class="text-small text-cream">
                     {{ t('practice.answerCount', practice.answers.value) }}
                 </p>
-                <UiButton
-                    v-if="deckId && practice.answers.value"
-                    variant="ghost"
-                    @click="showResults"
-                    >{{ t('practice.results') }}</UiButton
-                >
                 <UiButton v-if="!practice.finished.value" @click="practice.finish">{{
                     t('practice.retry')
                 }}</UiButton>
@@ -201,27 +204,6 @@
                         @next="nextChoice"
                     />
                 </Transition>
-                <div
-                    v-if="mode === 'know'"
-                    class="flex flex-wrap justify-center gap-5 text-small text-cream"
-                >
-                    <label class="flex items-center gap-2"
-                        ><input
-                            type="checkbox"
-                            :checked="practice.shuffleEnabled.value"
-                            :disabled="practice.locked.value"
-                            @change="practice.toggleShuffle"
-                        />{{ t('study.shuffleBtn') }}</label
-                    >
-                    <label class="flex items-center gap-2"
-                        ><input
-                            v-model="practice.trackProgress.value"
-                            type="checkbox"
-                            :disabled="practice.locked.value"
-                            @change="saveTrack"
-                        />{{ t('study.trackProgress') }}</label
-                    >
-                </div>
             </template>
             <!-- Review session stats save at the end; ratings are already safe. -->
             <div
@@ -280,9 +262,10 @@ import * as aiApi from '@/api/ai';
 import { useQueuePractice } from '@/composables/useQueuePractice';
 import { buildMultipleChoice } from '@/composables/useMultipleChoice';
 import { toStudyCard } from '@/utils/studyCard';
+import { formatRelativeDue } from '@/utils/format';
 import { reviewScopeQuery, type ReviewOrder } from '@/utils/reviewScope';
 import type { PracticeMode } from '@/types/srs';
-import type { PracticeFormat } from '@/composables/usePracticePreferences';
+import { useRoundSize, type PracticeFormat } from '@/composables/usePracticePreferences';
 
 const props = defineProps<{
     deckId?: string;
@@ -292,6 +275,10 @@ const props = defineProps<{
     mode: PracticeMode;
     format: PracticeFormat;
     resume?: boolean;
+    /** "+N new cards" from the results page: start with N extra new cards. */
+    extraNew?: number;
+    /** A one-off cap on new cards for this round (H1 "Learn the first 5"). */
+    newCap?: number;
 }>();
 const { t } = useT();
 const { current: locale } = useAppLocale();
@@ -309,19 +296,7 @@ const question = computed(() =>
         : null,
 );
 const pendingCorrect = ref<boolean | null>(null);
-const nextReview = computed(() => {
-    const date = practice.srs.nextDueAt.value;
-    if (!date) return '';
-    const minutes = Math.max(1, Math.ceil((Date.parse(date) - Date.now()) / 60000));
-    const unit = minutes < 60 ? 'minute' : minutes < 1440 ? 'hour' : 'day';
-    const amount =
-        unit === 'minute'
-            ? minutes
-            : unit === 'hour'
-              ? Math.ceil(minutes / 60)
-              : Math.ceil(minutes / 1440);
-    return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(amount, unit);
-});
+const nextReview = computed(() => formatRelativeDue(practice.srs.nextDueAt.value, locale.value));
 // Review: the deck being served (by_deck / single deck), else the generic heading.
 const headerTitle = computed(() => {
     if (props.deckId) return practice.deck.value?.title ?? '';
@@ -410,8 +385,21 @@ const practiceAnyway = () =>
                   }),
               },
     );
-const saveTrack = () =>
-    localStorage.setItem('mnemio_track_progress', String(practice.trackProgress.value));
+const round = useRoundSize();
+const extraCount = computed(() => Math.min(round.size.value, practice.srs.newLeft.value));
+const setTrack = (value: boolean) => {
+    practice.trackProgress.value = value;
+    localStorage.setItem('mnemio_track_progress', String(value));
+};
+// Deck study: a finished round with answers goes straight to its results.
+watch(
+    () => practice.finished.value,
+    (done) => {
+        if (done && props.deckId && practice.answers.value) {
+            navigateTo(`/study/${props.deckId}/results`);
+        }
+    },
+);
 const showResults = () => {
     practice.saveResult();
     navigateTo(props.deckId ? `/study/${props.deckId}/results` : '/review');
@@ -456,7 +444,7 @@ onBeforeRouteLeave(leave);
 // Query-only mode switches keep the page instance; exit before its keyed child is replaced.
 onBeforeRouteUpdate(leave);
 onMounted(() => {
-    practice.initialize();
+    practice.initialize(props.extraNew ?? 0);
     window.addEventListener('keydown', onKey);
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
