@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/stores/auth';
 import { sanitizeNext } from '@/utils/returnTo';
-import { readAccessToken } from '@/utils/authToken';
+import { AUTH_HINT_COOKIE, readAccessToken } from '@/utils/authToken';
 
 // Routes that require a logged-in user. Everything NOT matched here is public and
 // open to anyone (landing, blog, discover, about, pricing, legal, OAuth + billing
@@ -21,11 +21,22 @@ const APP_PREFIXES = [
 const requiresAuth = (path: string): boolean =>
     APP_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
 
+// Logged-in users skip the two entry pages.
+const entryRedirect = (path: string, next: unknown): string | null => {
+    if (path === '/login') {
+        return sanitizeNext(next) || '/dashboard';
+    }
+    return path === '/' ? '/dashboard' : null;
+};
+
 export default defineNuxtRouteMiddleware((to) => {
-    // Client-side only: public pages still SSR for crawlers; the redirects below
-    // only steer the in-browser session.
+    // Server: only the "probably logged in" hint cookie is visible here. With it,
+    // redirect before the landing/login page is ever rendered (crawlers have none).
     if (import.meta.server) {
-        return;
+        const target = useCookie(AUTH_HINT_COOKIE).value
+            ? entryRedirect(to.path, to.query.next)
+            : null;
+        return target ? navigateTo(target, { redirectCode: 302 }) : undefined;
     }
 
     const auth = useAuthStore();
@@ -44,13 +55,17 @@ export default defineNuxtRouteMiddleware((to) => {
         // Convenience redirects for the two app-entry routes only. Content pages
         // (blog, discover, about, pricing, …) stay open — we just don't link to
         // them from the authed UI.
-        if (to.path === '/login') {
-            return navigateTo(sanitizeNext(to.query.next) || '/dashboard');
+        const target = entryRedirect(to.path, to.query.next);
+        if (!target) {
+            return;
         }
-        if (to.path === '/') {
-            return navigateTo('/dashboard');
+        // Redirecting while the server's landing HTML is still hydrating gives the
+        // app layout the landing layout's DOM. Go after hydration instead.
+        if (useNuxtApp().isHydrating) {
+            onNuxtReady(() => navigateTo(target, { replace: true }));
+            return;
         }
-        return;
+        return navigateTo(target);
     }
 
     // Logged out: the app requires sign-in; all public content is open. Remember

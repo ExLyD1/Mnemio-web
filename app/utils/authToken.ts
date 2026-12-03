@@ -51,6 +51,24 @@ export const setRemember = (remember: boolean): void => {
 export const canRestoreFromCookie = (): boolean =>
     typeof window !== 'undefined' && !isSessionOnly();
 
+/**
+ * A non-secret "probably logged in" cookie, so the server can redirect `/` and
+ * `/login` before rendering. The real session stays in storage + the refresh
+ * cookie; this one grants nothing. Without it the server sent the landing page
+ * and the client redirected mid-hydration, which left the app shell with the
+ * landing layout's classes (rail and content stacked).
+ */
+export const AUTH_HINT_COOKIE = 'mnemio_authed';
+
+export const syncAuthHint = (authed: boolean): void => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    const life = !authed ? '; Max-Age=0' : isSessionOnly() ? '' : '; Max-Age=2592000';
+    document.cookie = `${AUTH_HINT_COOKIE}=${authed ? '1' : ''}; Path=/; SameSite=Lax${life}${secure}`;
+};
+
 export const readAccessToken = (): string | null => {
     if (typeof window === 'undefined') {
         return null;
@@ -62,6 +80,7 @@ export const writeAccessToken = (token: string | null): void => {
     if (typeof window === 'undefined') {
         return;
     }
+    syncAuthHint(!!token);
     if (token) {
         getStorage().setItem(KEY, token);
     } else {
