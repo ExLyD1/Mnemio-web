@@ -202,10 +202,10 @@
         }
     },
     "deck": {
+        "firstRoundBody": "Learn the first {n} words now: it takes about a minute, and tomorrow we will remind you to review them.",
+        "later": "Later",
         "readyTitle": "Your deck is ready",
-        "readyCards": "{n} card | {n} cards",
         "learnFirst": "Learn the first {n} — 1 min",
-        "viewDeck": "View deck",
         "fromAnki": "from Anki",
         "myDecks": "My Decks",
         "libraryEyebrow": "Library",

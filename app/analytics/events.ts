@@ -139,6 +139,7 @@ export type AnalyticsEvent =
       }
     // H1: "Learn the first 5" on a freshly created deck.
     | { name: 'first_round_offer_clicked'; props: { deck_id: string; card_count: number } }
+    | { name: 'first_round_offer_shown'; props: { deck_id: string } }
     | {
           name: 'study_session_abandoned';
           props: {
