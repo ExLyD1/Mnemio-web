@@ -73,7 +73,12 @@ export default defineNuxtPlugin((nuxtApp) => {
             platform: 'web',
             // Tag every event so dev/local traffic can be excluded from reports
             // even if analytics is left on in development.
-            environment: import.meta.dev ? 'development' : 'production',
+            // dev.mnemio.xyz is a production build too: tell it apart by host.
+            environment: import.meta.dev
+                ? 'development'
+                : window.location.hostname.startsWith('dev.')
+                  ? 'staging'
+                  : 'production',
             app_locale: locale ?? 'en',
             // first_* / last_* acquisition (utm, ref, channel) on every event.
             ...superPropsOf(attribution),

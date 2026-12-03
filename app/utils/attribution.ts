@@ -42,7 +42,7 @@ const SOCIAL = new Set(['social', 'post', 'story', 'bio', 'reel', 'comment', 'pr
 const PAID = new Set(['cpc', 'ppc', 'paid', 'ads', 'paid_social']);
 const SEARCH = /(^|\.)(google|bing|duckduckgo|yandex|yahoo|ecosia|baidu)\.[a-z.]+$/;
 const SOCIAL_SITES =
-    /(^|\.)(instagram\.com|facebook\.com|threads\.net|t\.co|x\.com|twitter\.com|t\.me|telegram\.org|tiktok\.com|linkedin\.com|youtube\.com|reddit\.com)$/;
+    /(^|\.)(instagram\.com|facebook\.com|threads\.net|threads\.com|t\.co|x\.com|twitter\.com|t\.me|telegram\.org|tiktok\.com|linkedin\.com|youtube\.com|reddit\.com)$/;
 // Hops inside our own flows (Google sign-in, Paddle checkout) are not acquisition.
 const IGNORED_REFERRERS = /(^|\.)(accounts\.google\.com|paddle\.com|paddle\.net)$/;
 // Pages we come back to from OAuth / billing — never a new touch.

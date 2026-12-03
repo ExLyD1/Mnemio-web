@@ -150,6 +150,10 @@
         "exit": "Exit"
     },
     "auth": {
+        "inAppBrowser": "Google sign-in doesn't work inside this app's browser. Open Mnemio in your browser, or sign up with email below.",
+        "openInBrowser": "Open in browser",
+        "copyLink": "Copy link",
+        "linkCopied": "Link copied: paste it into your browser.",
         "tabLogin": "Log in",
         "tabRegister": "Register",
         "createAccount": "Create account",
@@ -198,6 +202,10 @@
         }
     },
     "deck": {
+        "readyTitle": "Your deck is ready",
+        "readyCards": "{n} card | {n} cards",
+        "learnFirst": "Learn the first {n} — 1 min",
+        "viewDeck": "View deck",
         "fromAnki": "from Anki",
         "myDecks": "My Decks",
         "libraryEyebrow": "Library",
@@ -1052,6 +1060,7 @@
         ]
     },
     "landing": {
+        "tryNow": "Try {n} cards now",
         "heroTitle1": "Turn new words into ",
         "heroTitleEm": "lasting",
         "heroTitle2": " memory.",

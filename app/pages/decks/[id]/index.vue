@@ -14,6 +14,26 @@
 
         <div v-else-if="ready && store.deck" class="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
             <div class="min-w-0 flex flex-col gap-5">
+                <!-- H1: right after creating a deck, offer one short first round. -->
+                <div
+                    v-if="firstRoundOffer"
+                    class="flex flex-col gap-3 rounded-2xl border border-brand/40 bg-bg-surface p-5"
+                >
+                    <p class="font-display text-h3 text-cream">
+                        ✓ {{ t('deck.readyTitle') }}
+                        <span class="text-body text-brand-muted">
+                            · {{ t('deck.readyCards', store.deck.cards.length) }}
+                        </span>
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <UiButton variant="primary" @click="startFirstRound">
+                            {{ t('deck.learnFirst').replace('{n}', String(FIRST_ROUND)) }}
+                        </UiButton>
+                        <UiButton variant="ghost" @click="dismissFirstRound">
+                            {{ t('deck.viewDeck') }}
+                        </UiButton>
+                    </div>
+                </div>
                 <div class="relative">
                     <SharedCoverArt :swatch="swatch" class="p-6">
                         <div class="relative flex flex-col gap-[18px]">
@@ -477,6 +497,18 @@ const EMPTY_STATS: DeckStats = {
 
 const swatch = computed(() => store.deck?.coverColor ?? swatchFor(id.value));
 const deckStat = computed(() => store.deck?.stats ?? EMPTY_STATS);
+const FIRST_ROUND = 5;
+const firstRoundOffer = computed(
+    () => route.query.created === '1' && (store.deck?.cards.length ?? 0) > 0,
+);
+const dismissFirstRound = () => navigateTo({ query: {} }, { replace: true });
+const startFirstRound = () => {
+    analytics.track('first_round_offer_clicked', {
+        deck_id: id.value,
+        card_count: store.deck?.cards.length ?? 0,
+    });
+    return navigateTo(`/study/${id.value}/flashcard?mode=srs&first=${FIRST_ROUND}`);
+};
 const eyebrow = computed(() => (store.deck ? subjectLabel(t, store.deck.subject) : ''));
 // Spells out the language pair the "XX → YY" line compresses.
 const langHint = computed(() => {

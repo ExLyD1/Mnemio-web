@@ -6,6 +6,7 @@
         :format="format"
         :resume="route.query.resume === '1'"
         :extra-new="Number(route.query.extra) || 0"
+        :new-cap="Number(route.query.first) || undefined"
     />
 </template>
 <script setup lang="ts">

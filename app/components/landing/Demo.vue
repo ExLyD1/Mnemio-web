@@ -70,7 +70,7 @@
             <p class="text-body text-cream-dim">
                 {{ t('demo.doneBody') }}
             </p>
-            <UiButton variant="primary" @click="navigateTo('/login?tab=register')">
+            <UiButton variant="primary" @click="startForReal">
                 {{ t('demo.startForReal') }}
             </UiButton>
         </div>
@@ -83,7 +83,11 @@ import { SAMPLE_DECK } from '@/composables/useSampleDeck';
 
 const { t } = useT();
 
-const deck = SAMPLE_DECK;
+const props = withDefaults(defineProps<{ limit?: number; section: 'hero' | 'demo' }>(), {
+    limit: undefined,
+});
+const analytics = useAnalytics();
+const deck = props.limit ? SAMPLE_DECK.slice(0, props.limit) : SAMPLE_DECK;
 const index = ref(0);
 const flipped = ref(false);
 const correct = ref(0);
@@ -96,12 +100,24 @@ const rate = (good: boolean) => {
     if (good) {
         correct.value += 1;
     }
+    analytics.track('demo_card_answered', {
+        position: index.value + 1,
+        card_count: deck.length,
+        good,
+        section: props.section,
+    });
     flipped.value = false;
     if (index.value >= deck.length - 1) {
         done.value = true;
+        analytics.track('demo_completed', { score: score.value, section: props.section });
     } else {
         index.value += 1;
     }
+};
+
+const startForReal = () => {
+    analytics.track('landing_cta_clicked', { cta: 'demo_signup', section: props.section });
+    return navigateTo('/login?tab=register&from=demo');
 };
 
 const restart = () => {

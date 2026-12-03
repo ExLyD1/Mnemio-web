@@ -24,6 +24,8 @@ useSeo({ title: t('seo.loginTitle'), description: t('seo.appDesc'), noindex: tru
 
 onMounted(async () => {
     const code = typeof route.query.code === 'string' ? route.query.code : '';
+    // The one-time code must not ride along on analytics events as $current_url.
+    window.history.replaceState(window.history.state, '', window.location.pathname);
     if (!code) {
         await navigateTo('/auth/oauth/error?reason=missing_code');
         return;

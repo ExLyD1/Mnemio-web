@@ -9,6 +9,7 @@ import { useApiError } from '@/composables/useApiError';
 import { useToast } from '@/composables/useToast';
 import { useT } from '@/composables/useT';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { analyticsState } from '@/analytics/client';
 import {
     flushPlan,
     newRunId,
@@ -25,6 +26,7 @@ import type { Card } from '@/types/deck';
 import type { PracticeMode, SrsRating } from '@/types/srs';
 import type { SessionCounts } from '@/types/session';
 
+const TRACK_FIRST_CARDS = 10;
 const emptyCounts = (): SessionCounts => ({ again: 0, hard: 0, good: 0, easy: 0 });
 // Leaving a review waits this long for its session stats to save, then goes
 // anyway (the writes carry on in the background).
@@ -61,6 +63,7 @@ export const useQueuePractice = (options: {
     mode: PracticeMode;
     format: PracticeFormat;
     resume?: boolean;
+    newCap?: number;
 }) => {
     const toast = useToast();
     const { apiErrorText } = useApiError();
@@ -363,6 +366,19 @@ export const useQueuePractice = (options: {
                 recordCounts.value[rating] += 1;
             }
             answers.value += 1;
+            // The first cards of a round always (that is where people drop off), the rest sampled.
+            if (answers.value <= TRACK_FIRST_CARDS || Math.random() < analyticsState.cardSampling) {
+                analytics.track('study_card_answered', {
+                    study_mode:
+                        options.format === 'multiple-choice' ? 'multiple_choice' : 'flashcard',
+                    deck_id: card.deckId,
+                    correct,
+                    grade: rating,
+                    position: answers.value,
+                    card_count: initialCards.value.length,
+                    srs: isSrs,
+                });
+            }
             streak.value = correct ? streak.value + 1 : 0;
             unknown.value = unknown.value.filter((c) => c.id !== card.id);
             if (!correct) {
@@ -468,7 +484,10 @@ export const useQueuePractice = (options: {
                     order: options.order,
                     extraNew,
                     // Deck study only: the review queue has no new cards to cap.
-                    newCap: options.deckId && isSrs ? roundSize.size.value : undefined,
+                    newCap:
+                        options.deckId && isSrs
+                            ? (options.newCap ?? roundSize.size.value)
+                            : undefined,
                     shuffle: isSrs && shuffleEnabled.value,
                 });
                 if (!loaded) {
