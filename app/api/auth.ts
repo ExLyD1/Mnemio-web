@@ -96,6 +96,16 @@ export const verifyEmail = async (userId: string, code: string): Promise<VerifyE
     };
 };
 
+/** Passwordless sign-up / sign-in: emails a 6-digit code (then verifyEmail). */
+export const requestEmailCode = (
+    email: string,
+): Promise<{ userId: string; cooldownSeconds: number }> =>
+    http<{ userId: string; cooldownSeconds: number }>('/auth/email-code', {
+        method: 'POST',
+        body: { email },
+        skipAuth: true,
+    });
+
 export const resendOtp = async (userId: string): Promise<ResendOtpResponse> => {
     return http<ResendOtpResponse>('/auth/resend-otp', {
         method: 'POST',

@@ -64,7 +64,7 @@ export type AnalyticsEvent =
     | { name: 'in_app_browser_banner_shown'; props: { app: string } }
     | {
           name: 'in_app_browser_escape';
-          props: { app: string; action: 'open_chrome' | 'copy_link' };
+          props: { app: string; action: 'open_browser' | 'copy_link' };
       }
     | {
           name: 'email_verification_failed';

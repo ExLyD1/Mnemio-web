@@ -4,6 +4,7 @@ import {
     register as apiRegister,
     verifyEmail as apiVerifyEmail,
     resendOtp as apiResendOtp,
+    requestEmailCode as apiRequestEmailCode,
     logout as apiLogout,
     me as apiMe,
     updateProfile as apiUpdateProfile,
@@ -113,6 +114,13 @@ export const useAuthStore = defineStore('auth', () => {
         return result;
     };
 
+    // Passwordless: sign up or sign in with an emailed code.
+    const requestEmailCode = async (email: string) => {
+        const result = await apiRequestEmailCode(email);
+        pendingUserId.value = result.userId;
+        return result;
+    };
+
     const verifyEmail = async (code: string) => {
         if (!pendingUserId.value) {
             throw Object.assign(new Error('No registration in progress.'), {
@@ -167,6 +175,7 @@ export const useAuthStore = defineStore('auth', () => {
     };
 
     return {
+        requestEmailCode,
         user,
         accessToken,
         pendingUserId,

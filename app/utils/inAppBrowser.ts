@@ -20,11 +20,18 @@ export const detectInAppBrowser = (ua: string): InAppBrowser | null => {
     return null;
 };
 
-/** Android: an intent link that reopens the page in Chrome; null elsewhere. */
-export const openInChromeUrl = (href: string, ua: string): string | null => {
-    if (!/Android/i.test(ua)) {
-        return null;
-    }
+/**
+ * A link that reopens this page in the phone's real browser:
+ * Android → Chrome via an intent; iOS → Safari via x-safari-https (works in
+ * some in-app browsers, not all, so keep a "copy link" fallback next to it).
+ */
+export const openInBrowserUrl = (href: string, ua: string): string | null => {
     const url = new URL(href);
-    return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=com.android.chrome;end`;
+    if (/Android/i.test(ua)) {
+        return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;package=com.android.chrome;end`;
+    }
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+        return `x-safari-${url.href}`;
+    }
+    return null;
 };
