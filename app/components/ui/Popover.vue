@@ -5,6 +5,7 @@
             <Transition name="pop">
                 <div
                     v-if="isOpen"
+                    ref="panel"
                     :style="panelStyle"
                     :class="side === 'top' ? 'pop-up' : ''"
                     class="fixed z-[200] min-w-[12rem] overflow-y-auto rounded-2xl border border-line-strong bg-bg-surface p-1.5 shadow-soft-elevation"
@@ -70,7 +71,11 @@ const setOpen = (value: boolean) => {
 const toggle = () => setOpen(!isOpen.value);
 const close = () => setOpen(false);
 
-onClickOutside(root, () => close());
+const panel = ref<HTMLElement | null>(null);
+// The panel is teleported out of `root`, so without `ignore` every tap INSIDE it
+// counted as outside: the popover closed before the tap landed and the control
+// (e.g. the study "front side" switch) never changed.
+onClickOutside(root, () => close(), { ignore: [panel] });
 
 const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
