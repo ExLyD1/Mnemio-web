@@ -40,20 +40,31 @@
             <div
                 class="face back relative min-h-[260px] rounded-[24px] border border-on-plum/25 bg-card-plum p-5 text-on-plum shadow-flash-card sm:min-h-[340px] sm:p-8"
             >
-                <div class="grid h-full gap-4 sm:gap-6 sm:grid-cols-[42%_1fr]">
+                <!-- The back mirrors the front setting: the side shown first stays as the
+                     big heading on the left, and the answer (with examples) fills the right. -->
+                <div
+                    class="back-grid grid h-full gap-4 sm:gap-x-6"
+                    :class="emphasizeWord ? 'word-first' : 'meaning-first'"
+                >
                     <div
-                        class="flex flex-col gap-2 text-left sm:border-r sm:border-on-plum/20 sm:pr-6"
+                        class="area-word flex flex-col gap-2 text-left"
+                        :class="emphasizeWord ? promptClass : answerClass"
                     >
+                        <p v-if="!emphasizeWord" class="text-eyebrow uppercase text-on-plum-faint">
+                            {{ t('card.word') }}
+                        </p>
                         <div
                             class="flex flex-wrap items-baseline gap-2"
-                            :class="reserveTopRight ? 'pr-28 sm:pr-0' : ''"
+                            :class="emphasizeWord && reserveTopRight ? 'pr-28 sm:pr-0' : ''"
                         >
                             <p
                                 class="whitespace-pre-line break-words font-display text-on-plum"
                                 :class="
-                                    card.word.length > 60 || !emphasizeWord
+                                    card.word.length > 60
                                         ? 'text-base sm:text-lg'
-                                        : 'text-2xl sm:text-4xl'
+                                        : emphasizeWord
+                                          ? 'text-2xl sm:text-4xl'
+                                          : 'text-xl sm:text-2xl'
                                 "
                             >
                                 {{ card.word }}
@@ -75,41 +86,42 @@
                         </button>
                     </div>
                     <div
-                        class="flex flex-col gap-4 text-left"
-                        :class="reserveTopRight ? 'sm:pt-9' : ''"
+                        class="area-meaning text-left"
+                        :class="emphasizeWord ? answerClass : promptClass"
                     >
-                        <div>
-                            <p class="text-eyebrow uppercase text-on-plum-faint">
-                                {{ t('study.meaning') }}
-                            </p>
-                            <p
-                                class="mt-1 whitespace-pre-line break-words text-on-plum"
-                                :class="
-                                    card.meaning.length > 300
-                                        ? 'text-base'
-                                        : emphasizeWord
-                                          ? 'text-lg sm:text-xl'
-                                          : 'font-display text-2xl sm:text-4xl'
-                                "
-                            >
-                                {{ card.meaning }}
-                            </p>
-                            <img
-                                v-if="card.type !== 'image' && card.imageUrl"
-                                :src="mediaUrl(card.imageUrl)"
-                                :alt="card.word"
-                                class="mt-3 max-h-56 max-w-full object-contain"
-                            />
-                        </div>
-                        <div v-if="card.example">
-                            <p class="text-eyebrow uppercase text-on-plum-faint">
-                                {{ t('study.inContext') }}
-                            </p>
-                            <p class="mt-1 italic text-on-plum-dim">{{ card.example }}</p>
-                            <p class="mt-1 text-small text-on-plum-dim">
-                                {{ card.exampleTranslation }}
-                            </p>
-                        </div>
+                        <p v-if="emphasizeWord" class="text-eyebrow uppercase text-on-plum-faint">
+                            {{ t('study.meaning') }}
+                        </p>
+                        <p
+                            class="whitespace-pre-line break-words text-on-plum"
+                            :class="[
+                                emphasizeWord ? 'mt-1' : '',
+                                card.meaning.length > 300
+                                    ? 'text-base'
+                                    : emphasizeWord
+                                      ? 'text-lg sm:text-xl'
+                                      : card.meaning.length > 60
+                                        ? 'font-display text-xl sm:text-2xl'
+                                        : 'font-display text-2xl sm:text-4xl',
+                            ]"
+                        >
+                            {{ card.meaning }}
+                        </p>
+                        <img
+                            v-if="card.type !== 'image' && card.imageUrl"
+                            :src="mediaUrl(card.imageUrl)"
+                            :alt="card.word"
+                            class="mt-3 max-h-56 max-w-full object-contain"
+                        />
+                    </div>
+                    <div v-if="card.example" class="area-example text-left">
+                        <p class="text-eyebrow uppercase text-on-plum-faint">
+                            {{ t('study.inContext') }}
+                        </p>
+                        <p class="mt-1 italic text-on-plum-dim">{{ card.example }}</p>
+                        <p class="mt-1 text-small text-on-plum-dim">
+                            {{ card.exampleTranslation }}
+                        </p>
                     </div>
                 </div>
             </div>
@@ -139,6 +151,14 @@ const frontText = computed(() => frontTextFor(props.card, side.value));
 // The back face makes the side NOT shown on the front the big heading, so the
 // reveal surfaces the answer instead of repeating the prompt in a bigger font.
 const emphasizeWord = computed(() => side.value === 'term');
+// Left column: the prompt, split from the answer by a hairline. On mobile a long
+// meaning drops below the Tip button instead of being squeezed beside it.
+const promptClass = computed(() => [
+    'sm:border-r sm:border-on-plum/20 sm:pr-6',
+    !emphasizeWord.value && props.reserveTopRight ? 'pt-10 sm:pt-0' : '',
+]);
+// Right column: the answer; drops below the Tip button on desktop.
+const answerClass = computed(() => (props.reserveTopRight ? 'sm:pt-9' : ''));
 const toast = useToast();
 let audio: HTMLAudioElement | null = null;
 const playAudio = async () => {
@@ -163,6 +183,31 @@ onBeforeUnmount(() => audio?.pause());
 </script>
 
 <style scoped>
+/* Mobile: prompt, answer, example stacked. Desktop: prompt on the left (both
+   rows), answer then example on the right. Which block is the prompt follows
+   the front-side setting (.word-first / .meaning-first). */
+.back-grid {
+    grid-template-areas: 'prompt' 'answer' 'example';
+    grid-template-rows: auto auto 1fr;
+}
+@media (min-width: 640px) {
+    .back-grid {
+        grid-template-columns: 42% 1fr;
+        grid-template-rows: auto 1fr;
+        grid-template-areas: 'prompt answer' 'prompt example';
+    }
+}
+.word-first .area-word,
+.meaning-first .area-meaning {
+    grid-area: prompt;
+}
+.word-first .area-meaning,
+.meaning-first .area-word {
+    grid-area: answer;
+}
+.area-example {
+    grid-area: example;
+}
 .face {
     display: flex;
     flex-direction: column;
