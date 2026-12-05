@@ -2,6 +2,7 @@
     "name": "Mnemio — Flashcards & Spaced Repetition",
     "short_name": "Mnemio",
     "description": "Build flashcard decks, study with a smart SRS scheduler, discover public decks, and generate cards with AI.",
+    "id": "/",
     "start_url": "/dashboard",
     "scope": "/",
     "display": "standalone",

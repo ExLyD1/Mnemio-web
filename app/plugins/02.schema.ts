@@ -81,7 +81,11 @@ export default defineNuxtPlugin({
             htmlAttrs: { lang: htmlLang },
             meta: [
                 { property: 'og:locale', content: ogLocale },
-                { property: 'og:locale:alternate', content: 'uk_UA' },
+                // The alternate is the OTHER locale, never the page's own one.
+                {
+                    property: 'og:locale:alternate',
+                    content: computed(() => (htmlLang.value === 'uk' ? 'en_US' : 'uk_UA')),
+                },
             ],
             script: [
                 {

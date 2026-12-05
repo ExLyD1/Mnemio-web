@@ -44,6 +44,10 @@ export const useSeo = (opts: SeoOptions) => {
         twitterDescription: opts.description,
         twitterImage: image,
         twitterImageAlt: opts.imageAlt ?? opts.title,
+        // Size is known only for the default 1200×630 brand image; lets previews render without fetching it first.
+        ...(opts.image
+            ? {}
+            : { ogImageWidth: 1200, ogImageHeight: 630, ogImageType: 'image/png' as const }),
         robots: opts.noindex ? 'noindex, nofollow' : 'index, follow',
     });
 

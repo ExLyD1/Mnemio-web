@@ -101,6 +101,9 @@ export default defineNuxtConfig({
                     content: '#FBF7F2',
                     media: '(prefers-color-scheme: light)',
                 },
+                // The name browsers and phones show for a pinned / home-screen shortcut.
+                { name: 'application-name', content: 'Mnemio' },
+                { name: 'apple-mobile-web-app-title', content: 'Mnemio' },
                 { name: 'twitter:card', content: 'summary_large_image' },
                 { property: 'og:site_name', content: 'Mnemio' },
                 { property: 'og:type', content: 'website' },
