@@ -40,6 +40,9 @@ const message = computed(() =>
     t(isNotFound.value ? 'errorPage.notFoundBody' : 'errorPage.genericBody'),
 );
 
+// Error pages must never be indexed, even if a crawler gets one with a 200 status.
+useSeoMeta({ title, robots: 'noindex, nofollow' });
+
 const goTo = (to: string) => clearError({ redirect: to });
 const goHome = () => goTo('/');
 </script>
