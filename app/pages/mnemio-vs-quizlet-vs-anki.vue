@@ -69,7 +69,11 @@ definePageMeta({ layout: 'marketing' });
 
 const { t } = useT();
 
-useSeo({ title: t('seo.compareTitle'), description: t('seo.compareDesc') });
+useSeo({
+    title: t('seo.compareTitle'),
+    description: t('seo.compareDesc'),
+    breadcrumb: t('seo.compareTitle'),
+});
 
 const rows = [
     {

@@ -67,7 +67,11 @@ definePageMeta({ layout: 'marketing' });
 
 const { t } = useT();
 
-useSeo({ title: t('seo.aboutTitle'), description: t('seo.aboutDesc') });
+useSeo({
+    title: t('seo.aboutTitle'),
+    description: t('seo.aboutDesc'),
+    breadcrumb: t('footer.linkAbout'),
+});
 
 // AboutPage that names Mnemio as its main entity, binding this page to the
 // site-wide Organization (defined in app/plugins/02.schema.ts) for E-E-A-T.

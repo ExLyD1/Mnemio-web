@@ -214,7 +214,11 @@ const hasSubscription = computed(
 const faqOpen = ref<number | null>(1);
 const site = useSiteConfig();
 
-useSeo({ title: t('pricing.seoTitle'), description: t('pricing.seoDesc') });
+useSeo({
+    title: t('pricing.seoTitle'),
+    description: t('pricing.seoDesc'),
+    breadcrumb: t('nav.pricing'),
+});
 
 const prices = premiumPrices.prices;
 const pricesError = premiumPrices.error;

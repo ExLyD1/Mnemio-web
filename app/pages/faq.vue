@@ -47,7 +47,11 @@ definePageMeta({ layout: 'marketing' });
 
 const { t } = useT();
 
-useSeo({ title: t('seo.faqTitle'), description: t('seo.faqDesc') });
+useSeo({
+    title: t('seo.faqTitle'),
+    description: t('seo.faqDesc'),
+    breadcrumb: t('footer.linkFaq'),
+});
 
 const faqs = [
     { q: 'faqPage.q1Q', a: 'faqPage.q1A' },

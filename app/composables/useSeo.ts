@@ -13,6 +13,8 @@ export interface SeoOptions {
     type?: 'website' | 'article';
     /** When true, emit `noindex, nofollow` (app/auth pages). */
     noindex?: boolean;
+    /** Top-level page name: emits a `Mnemio › <name>` BreadcrumbList for search results. */
+    breadcrumb?: string;
 }
 
 /**
@@ -53,5 +55,32 @@ export const useSeo = (opts: SeoOptions) => {
 
     useHead({
         link: [{ rel: 'canonical', href: canonical }],
+        script: opts.breadcrumb
+            ? [
+                  {
+                      type: 'application/ld+json',
+                      // Own key so it never replaces the page's other JSON-LD graphs.
+                      key: 'ld-breadcrumb',
+                      innerHTML: JSON.stringify({
+                          '@context': 'https://schema.org',
+                          '@type': 'BreadcrumbList',
+                          itemListElement: [
+                              {
+                                  '@type': 'ListItem',
+                                  position: 1,
+                                  name: 'Mnemio',
+                                  item: `${base}/`,
+                              },
+                              {
+                                  '@type': 'ListItem',
+                                  position: 2,
+                                  name: opts.breadcrumb,
+                                  item: canonical,
+                              },
+                          ],
+                      }),
+                  },
+              ]
+            : [],
     });
 };

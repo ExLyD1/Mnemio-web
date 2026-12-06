@@ -135,6 +135,7 @@
         "searchNoMatches": "Немає колод за запитом «{q}»"
     },
     "nav": {
+        "pricing": "Тарифи",
         "dashboard": "Головна",
         "decks": "Мої колоди",
         "favorites": "Обране",
