@@ -80,7 +80,11 @@ definePageMeta({ layout: 'marketing' });
 
 const { t } = useT();
 
-useSeo({ title: t('seo.quizletAltTitle'), description: t('seo.quizletAltDesc') });
+useSeo({
+    title: t('seo.quizletAltTitle'),
+    description: t('seo.quizletAltDesc'),
+    breadcrumb: t('footer.linkQuizletAlt'),
+});
 
 const reasons = ['quizletAlt.why1', 'quizletAlt.why2', 'quizletAlt.why3'];
 

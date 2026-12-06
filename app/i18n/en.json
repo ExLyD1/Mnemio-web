@@ -135,6 +135,7 @@
         "searchNoMatches": "No decks match “{q}”"
     },
     "nav": {
+        "pricing": "Pricing",
         "dashboard": "Dashboard",
         "decks": "My Decks",
         "favorites": "Favorites",
