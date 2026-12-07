@@ -42,7 +42,11 @@ definePageMeta({ layout: 'marketing' });
 const { t } = useT();
 const { current } = useAppLocale();
 
-useSeo({ title: t('seo.blogTitle'), description: t('seo.blogDesc') });
+useSeo({
+    title: t('seo.blogTitle'),
+    description: t('seo.blogDesc'),
+    breadcrumb: t('footer.linkBlog'),
+});
 
 const posts = computed(() =>
     articles.map((a) => ({ slug: a.slug, date: a.date, ...a.translations[current.value] })),
