@@ -91,7 +91,11 @@ definePageMeta({ layout: 'marketing' });
 
 const { t } = useT();
 
-useSeo({ title: t('seo.photoFlashcardsTitle'), description: t('seo.photoFlashcardsDesc') });
+useSeo({
+    title: t('seo.photoFlashcardsTitle'),
+    description: t('seo.photoFlashcardsDesc'),
+    breadcrumb: t('footer.linkPhotoImport'),
+});
 
 const steps = [
     { title: 'photoFlashcards.step1Title', body: 'photoFlashcards.step1Body' },
