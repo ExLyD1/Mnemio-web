@@ -106,7 +106,11 @@ const auth = useAuthStore();
 const analytics = useAnalytics();
 const site = useSiteConfig();
 
-useSeo({ title: t('seo.discoverTitle'), description: t('seo.discoverDesc') });
+useSeo({
+    title: t('seo.discoverTitle'),
+    description: t('seo.discoverDesc'),
+    breadcrumb: t('discover.title'),
+});
 
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '');
 // 'all' or a Subject; `lang` (a targetLanguage code) only applies under Languages.
