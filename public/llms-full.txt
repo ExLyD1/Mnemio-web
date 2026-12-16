@@ -48,6 +48,8 @@ online, or copy any deck into your own library.
 - Free Quizlet alternative: https://mnemio.xyz/free-quizlet-alternative
 - Mnemio vs Quizlet vs Anki: https://mnemio.xyz/mnemio-vs-quizlet-vs-anki
 - AI flashcards from a photo: https://mnemio.xyz/ai-flashcards-from-photo
+- Квізлет альтернатива (in Ukrainian): https://mnemio.xyz/kvizlet-alternatyva
+- Лексичний мінімум НМТ (in Ukrainian): https://mnemio.xyz/leksychnyi-minimum-nmt
 - Blog: https://mnemio.xyz/blog
 
 ## Articles
