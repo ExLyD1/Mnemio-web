@@ -50,22 +50,13 @@
                         class="area-word flex flex-col gap-2 text-left"
                         :class="emphasizeWord ? promptClass : answerClass"
                     >
-                        <p v-if="!emphasizeWord" class="text-eyebrow uppercase text-on-plum-faint">
-                            {{ t('card.word') }}
-                        </p>
                         <div
                             class="flex flex-wrap items-baseline gap-2"
                             :class="emphasizeWord && reserveTopRight ? 'pr-28 sm:pr-0' : ''"
                         >
                             <p
                                 class="whitespace-pre-line break-words font-display text-on-plum"
-                                :class="
-                                    card.word.length > 60
-                                        ? 'text-base sm:text-lg'
-                                        : emphasizeWord
-                                          ? 'text-2xl sm:text-4xl'
-                                          : 'text-xl sm:text-2xl'
-                                "
+                                :class="textSize(card.word)"
                             >
                                 {{ card.word }}
                             </p>
@@ -73,7 +64,10 @@
                                 {{ card.pos }}
                             </SharedPill>
                         </div>
-                        <p v-if="card.reading" class="break-words text-body text-on-plum-dim">
+                        <p
+                            v-if="card.reading"
+                            class="break-words font-display text-body text-on-plum"
+                        >
                             {{ card.reading }}
                         </p>
                         <button
@@ -89,21 +83,9 @@
                         class="area-meaning text-left"
                         :class="emphasizeWord ? answerClass : promptClass"
                     >
-                        <p v-if="emphasizeWord" class="text-eyebrow uppercase text-on-plum-faint">
-                            {{ t('study.meaning') }}
-                        </p>
                         <p
-                            class="whitespace-pre-line break-words text-on-plum"
-                            :class="[
-                                emphasizeWord ? 'mt-1' : '',
-                                card.meaning.length > 300
-                                    ? 'text-base'
-                                    : emphasizeWord
-                                      ? 'text-lg sm:text-xl'
-                                      : card.meaning.length > 60
-                                        ? 'font-display text-xl sm:text-2xl'
-                                        : 'font-display text-2xl sm:text-4xl',
-                            ]"
+                            class="whitespace-pre-line break-words font-display text-on-plum"
+                            :class="textSize(card.meaning)"
                         >
                             {{ card.meaning }}
                         </p>
@@ -115,11 +97,8 @@
                         />
                     </div>
                     <div v-if="card.example" class="area-example text-left">
-                        <p class="text-eyebrow uppercase text-on-plum-faint">
-                            {{ t('study.inContext') }}
-                        </p>
-                        <p class="mt-1 italic text-on-plum-dim">{{ card.example }}</p>
-                        <p class="mt-1 text-small text-on-plum-dim">
+                        <p class="font-display text-body text-on-plum">{{ card.example }}</p>
+                        <p class="mt-1 font-display text-body text-on-plum">
                             {{ card.exampleTranslation }}
                         </p>
                     </div>
@@ -159,6 +138,13 @@ const promptClass = computed(() => [
 ]);
 // Right column: the answer; drops below the Tip button on desktop.
 const answerClass = computed(() => (props.reserveTopRight ? 'sm:pt-9' : ''));
+// One size scale for both sides of the back, so the card reads as one style.
+const textSize = (text: string) =>
+    text.length > 300
+        ? 'text-base'
+        : text.length > 60
+          ? 'text-lg sm:text-xl'
+          : 'text-xl sm:text-2xl';
 const toast = useToast();
 let audio: HTMLAudioElement | null = null;
 const playAudio = async () => {
@@ -192,7 +178,7 @@ onBeforeUnmount(() => audio?.pause());
 }
 @media (min-width: 640px) {
     .back-grid {
-        grid-template-columns: 42% 1fr;
+        grid-template-columns: 55% 1fr;
         grid-template-rows: auto 1fr;
         grid-template-areas: 'prompt answer' 'prompt example';
     }
