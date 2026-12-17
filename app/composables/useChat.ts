@@ -3,6 +3,8 @@ import * as chatApi from '@/api/chat';
 import type { AiUsage, Conversation, ChatMessage, StreamError } from '@/api/chat';
 import type { ApiError } from '@/composables/useAsync';
 import { useAnalytics } from '@/composables/useAnalytics';
+import { useDecksStore } from '@/stores/decks';
+import { useLibraryStore } from '@/stores/library';
 
 let tempSeq = 0;
 const tempId = (p: string) => `tmp-${p}-${++tempSeq}`;
@@ -87,6 +89,8 @@ const STREAM_POLL_MAX = 100; // ~3m20s, allowing the backend's 3-minute stale re
 export const useChat = () => {
     const { locale } = useI18n();
     const analytics = useAnalytics();
+    const library = useLibraryStore();
+    const decksStore = useDecksStore();
     const conversations = ref<Conversation[]>([]);
     const nextCursor = ref<string | null>(null);
     const activeId = ref<string | null>(null);
@@ -550,6 +554,10 @@ export const useChat = () => {
                             const prior =
                                 messages.value.find((m) => m.id === asstTmp)?.attachments ?? [];
                             patch(asstTmp, { attachments: [...prior, deck] });
+                            // The deck list, Library and daily counter must show it now.
+                            library.invalidate();
+                            void decksStore.fetchList({ force: true });
+                            void refreshUsage();
                             // Mimi wrote content the user can use: a new deck or cards.
                             if (deck.action === 'appended') {
                                 analytics.track('card_added', {
@@ -619,7 +627,14 @@ export const useChat = () => {
                             }
                             return;
                         }
-                        patch(asstTmp, { status: 'partial' });
+                        // A broken stream leaves a sentence cut mid-word: show only the
+                        // "interrupted" notice. Keep the text when a deck was already saved.
+                        const saved = !!messages.value.find((m) => m.id === asstTmp)?.attachments
+                            ?.length;
+                        patch(
+                            asstTmp,
+                            saved ? { status: 'partial' } : { status: 'partial', content: '' },
+                        );
                     },
                 },
                 controller.signal,
