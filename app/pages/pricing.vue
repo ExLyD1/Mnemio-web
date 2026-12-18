@@ -261,6 +261,8 @@ useHead(() => {
                     name: 'Mnemio Premium',
                     description: t('pricing.seoDesc'),
                     url: base + '/pricing',
+                    image: base + '/images/og-image.png',
+                    brand: { '@type': 'Brand', name: 'Mnemio' },
                     offers,
                 }),
             },
