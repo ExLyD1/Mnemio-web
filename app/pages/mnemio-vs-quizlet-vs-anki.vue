@@ -126,6 +126,8 @@ useHead({
                         position: 1,
                         name: 'Mnemio',
                         applicationCategory: 'EducationApplication',
+                        operatingSystem: 'Web',
+                        url: base,
                     },
                     {
                         '@type': 'SoftwareApplication',
