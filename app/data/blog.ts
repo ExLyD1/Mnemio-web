@@ -43,6 +43,100 @@ export interface BlogArticle {
 
 export const articles: BlogArticle[] = [
     {
+        slug: 'active-recall-vs-rereading',
+        date: '2026-12-22',
+        translations: {
+            en: {
+                title: 'Active recall vs. rereading: why testing yourself beats reviewing notes',
+                description:
+                    'Rereading feels productive but builds little lasting memory. Active recall, testing yourself without looking, works better. Here is why and how to practice it with flashcards.',
+                tag: 'Learning science',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Most people study by reading their notes again, then again. It feels like progress: the page looks familiar, the ideas make sense, and the material seems to be sinking in. But when the exam starts, the page is gone and so is a lot of what you thought you knew. The better habit is to close the notes and try to pull the answer out of your own head. That is active recall.',
+                    },
+                    { type: 'h2', text: 'Why rereading feels like learning' },
+                    {
+                        type: 'p',
+                        text: 'When you reread a page, the words are right in front of you, so they feel familiar. Familiarity is easy to confuse with knowing. Psychologists call this the illusion of fluency: you recognize the material, so you assume you could produce it on your own. Recognizing an answer and recalling it from nothing are different skills, and exams, conversations and real work usually ask for the second one.',
+                    },
+                    { type: 'h2', text: 'What active recall is' },
+                    {
+                        type: 'p',
+                        text: 'Active recall means retrieving information from memory without looking at it first. You ask a question, try to answer it, and only then check. The struggle to remember is not a sign that the method is failing. That effort is what makes the memory stronger and easier to find next time.',
+                    },
+                    { type: 'h2', text: 'What the research says' },
+                    {
+                        type: 'p',
+                        text: 'The "testing effect" is one of the best-replicated findings in learning research. In many lab and classroom studies, people who spent their study time testing themselves remembered more a week later than people who spent the same time rereading, even though the rereaders felt more confident. Retrieval practice also tends to help most when the test comes after a delay, which is exactly the situation of a real exam.',
+                    },
+                    { type: 'h2', text: 'How to practice active recall' },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Turn each fact into a question on one side of a flashcard and the answer on the other, then answer out loud or in writing before flipping.',
+                            'After reading a chapter, close the book and write down everything you remember, then check what you missed.',
+                            'Use practice questions and past papers instead of rereading the textbook.',
+                            'Explain a topic to someone else, or to an empty room, without notes.',
+                            'Be honest when you rate yourself: a half-remembered answer is not a correct one.',
+                        ],
+                    },
+                    { type: 'h2', text: 'Combine it with spacing' },
+                    {
+                        type: 'p',
+                        text: 'Active recall tells you how to study; spacing tells you when. Retrieving a card just as you are about to forget it is the most efficient moment to strengthen the memory. Flashcards are a natural fit because every card is already a question. A spaced-repetition scheduler such as the one in Mnemio decides when each card comes back, so you spend your effort on recalling instead of planning.',
+                    },
+                ],
+            },
+            uk: {
+                title: 'Активне пригадування проти перечитування: чому самоперевірка краща за повторне читання конспектів',
+                description:
+                    "Перечитування здається продуктивним, але дає мало довготривалої пам'яті. Активне пригадування, тобто самоперевірка без підглядання, працює краще. Чому так і як практикувати його з картками.",
+                tag: 'Наука про навчання',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Більшість людей вчаться так: перечитують конспект, потім ще раз. Це схоже на прогрес: сторінка знайома, ідеї зрозумілі, матеріал ніби засвоюється. Але на іспиті сторінки перед очима немає, і разом із нею зникає чимало з того, що здавалося знайомим. Кращий звичай — закрити конспект і спробувати дістати відповідь із власної голови. Це і є активне пригадування.',
+                    },
+                    { type: 'h2', text: 'Чому перечитування здається навчанням' },
+                    {
+                        type: 'p',
+                        text: 'Коли ви перечитуєте сторінку, слова лежать просто перед вами, тому здаються знайомими. Знайомість легко сплутати зі знанням. Психологи називають це ілюзією вільного володіння: ви впізнаєте матеріал і гадаєте, що зможете відтворити його самі. Але впізнати відповідь і пригадати її з нуля — різні навички, а іспити, розмови й реальна робота зазвичай вимагають саме другого.',
+                    },
+                    { type: 'h2', text: 'Що таке активне пригадування' },
+                    {
+                        type: 'p',
+                        text: "Активне пригадування — це добування інформації з пам'яті без попереднього підглядання. Ви ставите питання, намагаєтесь відповісти, і лише потім перевіряєте. Труднощі з пригадуванням не означають, що метод не працює. Саме це зусилля робить пам'ять міцнішою, а наступного разу — легшою для пошуку.",
+                    },
+                    { type: 'h2', text: 'Що кажуть дослідження' },
+                    {
+                        type: 'p',
+                        text: "«Ефект тестування» — один із найкраще підтверджених результатів у дослідженнях навчання. У багатьох лабораторних і шкільних дослідженнях люди, які витрачали час на самоперевірку, через тиждень пам'ятали більше за тих, хто стільки ж часу перечитував, хоча тим, хто перечитував, здавалося, що вони знають більше. Тренування пригадування зазвичай найкорисніше, коли перевірка відбувається з затримкою, а це якраз ситуація справжнього іспиту.",
+                    },
+                    { type: 'h2', text: 'Як практикувати активне пригадування' },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Перетворюйте кожен факт на питання з одного боку картки та відповідь з іншого, і відповідайте вголос чи письмово, перш ніж перевернути.',
+                            "Прочитавши розділ, закрийте книжку й запишіть усе, що пам'ятаєте, а потім перевірте, що пропустили.",
+                            "Розв'язуйте тестові завдання й минулорічні варіанти замість повторного читання підручника.",
+                            'Поясніть тему комусь іншому, або порожній кімнаті, без конспекту.',
+                            'Чесно оцінюйте себе: наполовину пригадана відповідь не є правильною.',
+                        ],
+                    },
+                    { type: 'h2', text: 'Поєднуйте з інтервалами' },
+                    {
+                        type: 'p',
+                        text: "Активне пригадування підказує, як вчитися, а інтервали — коли. Пригадати картку якраз тоді, коли ви ось-ось її забудете, — найефективніший момент для зміцнення пам'яті. Картки для цього ідеально підходять, адже кожна з них уже є питанням. Планувальник інтервального повторення, як у Mnemio, сам вирішує, коли картка повернеться, тож ви витрачаєте сили на пригадування, а не на планування.",
+                    },
+                ],
+            },
+        },
+    },
+    {
         slug: 'how-many-flashcards-per-day',
         date: '2026-08-19',
         translations: {
