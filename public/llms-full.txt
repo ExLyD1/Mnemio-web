@@ -59,6 +59,7 @@ online, or copy any deck into your own library.
 - Spaced repetition vs. cramming: https://mnemio.xyz/blog/spaced-repetition-vs-cramming
 - How many flashcards should you study per day? https://mnemio.xyz/blog/how-many-flashcards-per-day
 - How many words per CEFR level (A1–C2)? https://mnemio.xyz/blog/how-many-words-cefr-levels
+- Active recall vs. rereading: why testing yourself beats reviewing notes: https://mnemio.xyz/blog/active-recall-vs-rereading
 
 ## Sitemap
 
