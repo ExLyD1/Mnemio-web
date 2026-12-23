@@ -43,6 +43,109 @@ export interface BlogArticle {
 
 export const articles: BlogArticle[] = [
     {
+        slug: 'how-to-learn-vocabulary-with-flashcards',
+        date: '2026-12-23',
+        translations: {
+            en: {
+                title: 'How to learn foreign-language vocabulary with flashcards',
+                description:
+                    'A word list is not a method. Here is how to choose words, build cards that teach meaning in context, and review them on a schedule so new vocabulary actually sticks.',
+                tag: 'How-to',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Flashcards are one of the oldest ways to learn words in a new language, and one of the easiest to do badly. A deck of two hundred isolated words, reviewed once and then abandoned, teaches very little. The same flashcards, built with care and reviewed on a schedule, can carry you a long way. These are the habits that make the difference.',
+                    },
+                    { type: 'h2', text: 'Start with words you will actually meet' },
+                    {
+                        type: 'p',
+                        text: 'Not all words are equally useful. A small set of common words appears in most everyday speech and text, so learning those first pays off fastest. Pick words from things you are really reading, watching or preparing for, such as a textbook chapter, a show, or an exam word list like the CEFR levels or the Ukrainian NMT vocabulary minimum. Words you meet again soon are far easier to keep than words you never see.',
+                    },
+                    { type: 'h2', text: 'Put the word in a sentence' },
+                    {
+                        type: 'p',
+                        text: 'A bare translation tells you little about how a word behaves. A short example sentence shows which words it goes with, what grammar it needs, and the situations it fits. Keep the sentence simple and, if you can, take it from your own reading. On the back of the card, add the meaning and, where it helps, a short note on usage.',
+                    },
+                    { type: 'h2', text: 'Keep each card small' },
+                    {
+                        type: 'p',
+                        text: 'One card should test one thing. If a card asks for three meanings, a gender and a plural form all at once, you will half-remember it and never be sure whether you got it right. Split it into separate cards instead. Small, clear cards are quicker to review and give the scheduler a cleaner signal about what you actually know.',
+                    },
+                    { type: 'h2', text: 'Practice both directions' },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Recognition (foreign word to your language) helps you understand what you read and hear.',
+                            'Production (your language to the foreign word) is harder and helps you speak and write.',
+                            'Start with recognition, then add production cards for the words you want to use yourself.',
+                        ],
+                    },
+                    { type: 'h2', text: 'Add images and personal hooks' },
+                    {
+                        type: 'p',
+                        text: 'A picture, a sound or a small personal association can make a word easier to find later. A photo of the object, or a memory that links to the word, gives your brain a second route back to it. Use this for words that keep slipping away rather than for every card.',
+                    },
+                    { type: 'h2', text: 'Review on a schedule, and keep new cards small' },
+                    {
+                        type: 'p',
+                        text: 'Reviewing a card just before you would forget it is the most efficient use of your time, which is why spaced repetition suits vocabulary so well. Add only as many new words per day as your review queue can absorb; a small steady number beats a big batch you abandon after a week. Then use the words: say them aloud, write a sentence, or use them in conversation. Mnemio schedules your reviews for you and can draft cards from a photo or a text, so you can spend your time on the words instead of the admin.',
+                    },
+                ],
+            },
+            uk: {
+                title: 'Як вчити слова іноземної мови за допомогою карток',
+                description:
+                    'Список слів — це ще не метод. Як обирати слова, робити картки, що вчать значення в контексті, і повторювати їх за розкладом, щоб нова лексика справді закріплювалась.',
+                tag: 'Практика',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Картки — один із найстаріших способів вчити слова нової мови і один із найлегших, щоб зробити це погано. Колода з двохсот окремих слів, яку переглянули раз і закинули, навчає дуже мало. Ті самі картки, зроблені уважно й повторювані за розкладом, можуть далеко вас просунути. Ось звички, які створюють різницю.',
+                    },
+                    { type: 'h2', text: 'Починайте зі слів, які ви справді зустрінете' },
+                    {
+                        type: 'p',
+                        text: "Не всі слова однаково корисні. Невеликий набір поширених слів трапляється майже в усій повсякденній мові й текстах, тож вчити їх першими найвигідніше. Беріть слова з того, що ви справді читаєте, дивитесь чи до чого готуєтесь: розділ підручника, серіал або список слів до іспиту, як-от рівні CEFR чи лексичний мінімум НМТ. Слова, які ви скоро зустрінете знову, запам'ятати значно легше за ті, яких ви не бачите.",
+                    },
+                    { type: 'h2', text: 'Додавайте слово в речення' },
+                    {
+                        type: 'p',
+                        text: 'Голий переклад мало каже про те, як слово поводиться. Короткий приклад показує, з якими словами воно сполучається, яку граматику потребує і в яких ситуаціях доречне. Тримайте речення простим і, якщо можете, беріть його зі свого читання. На звороті картки додайте значення і, де це допомагає, коротку примітку про вживання.',
+                    },
+                    { type: 'h2', text: 'Робіть кожну картку невеликою' },
+                    {
+                        type: 'p',
+                        text: 'Одна картка має перевіряти одну річ. Якщо картка вимагає одразу три значення, рід і форму множини, ви пригадаєте її наполовину й не будете певні, чи відповіли правильно. Розділіть її на окремі картки. Малі й чіткі картки швидше повторювати, і вони дають планувальнику точніший сигнал про те, що ви справді знаєте.',
+                    },
+                    { type: 'h2', text: 'Тренуйте обидва напрямки' },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Розпізнавання (іноземне слово → ваша мова) допомагає розуміти прочитане й почуте.',
+                            'Відтворення (ваша мова → іноземне слово) складніше й допомагає говорити та писати.',
+                            'Починайте з розпізнавання, а потім додавайте картки на відтворення для слів, які хочете вживати самі.',
+                        ],
+                    },
+                    { type: 'h2', text: 'Додавайте зображення й особисті зачіпки' },
+                    {
+                        type: 'p',
+                        text: "Картинка, звук або невеличка особиста асоціація можуть полегшити пошук слова пізніше. Фото предмета чи спогад, пов'язаний зі словом, дають мозку другий шлях до нього. Використовуйте це для слів, які постійно вислизають, а не для кожної картки.",
+                    },
+                    {
+                        type: 'h2',
+                        text: 'Повторюйте за розкладом і не перевантажуйте новими картками',
+                    },
+                    {
+                        type: 'p',
+                        text: 'Повторити картку якраз перед тим, як ви її забудете, — найефективніше використання часу, тому інтервальне повторення так добре підходить для лексики. Додавайте щодня лише стільки нових слів, скільки ваша черга повторень здатна витримати: невелика стала кількість краще за велику партію, яку кидаєш за тиждень. Потім вживайте слова: промовляйте їх уголос, пишіть речення чи вживайте в розмові. Mnemio планує повторення за вас і може скласти картки з фото чи тексту, тож ви витрачаєте час на слова, а не на організацію.',
+                    },
+                ],
+            },
+        },
+    },
+    {
         slug: 'active-recall-vs-rereading',
         date: '2026-12-22',
         translations: {
