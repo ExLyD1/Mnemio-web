@@ -43,6 +43,101 @@ export interface BlogArticle {
 
 export const articles: BlogArticle[] = [
     {
+        slug: 'study-for-an-exam-with-flashcards',
+        date: '2026-12-27',
+        translations: {
+            en: {
+                title: 'How to study for an exam with flashcards: a four-week plan',
+                description:
+                    'A simple four-week plan for exam prep with flashcards: build the deck early, learn on a schedule, practice recall under exam conditions, and keep the last days light.',
+                tag: 'How-to',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Exam preparation tends to go wrong in the same way every time: it starts too late and tries to fit everything into the last few nights. Flashcards work much better when you give them time. With about four weeks, a small daily habit is enough to cover a large amount of material. Here is a plan you can adapt to your own exam.',
+                    },
+                    { type: 'h2', text: 'Week 1: list the topics and build the deck' },
+                    {
+                        type: 'p',
+                        text: 'Start by writing down everything the exam can ask about. Use the syllabus, past papers or the official topic list. Then turn that list into cards, a few topics a day, rather than all at once. Keep each card small and clear: one question, one answer. Building the deck yourself is already a first round of learning, because you have to decide what matters.',
+                    },
+                    { type: 'h2', text: 'Week 2: learn the material on a schedule' },
+                    {
+                        type: 'p',
+                        text: 'Now start studying the cards every day. Add only as many new cards as your review queue can handle, and let a spaced-repetition scheduler bring old cards back at the right moments. Daily, short sessions beat one long weekend session. If a card keeps failing, it is usually too big or too vague, so rewrite it or split it into two.',
+                    },
+                    { type: 'h2', text: 'Week 3: practice recall the way the exam asks it' },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Mix topics together instead of studying one at a time, because the exam will not come in tidy blocks.',
+                            'Answer from memory, out loud or on paper, before you flip each card.',
+                            'Do a past paper under timed conditions and add a card for every mistake you make.',
+                            'Spend extra time on the cards you fail most often rather than the ones you already know.',
+                        ],
+                    },
+                    { type: 'h2', text: 'Week 4: review, do not cram' },
+                    {
+                        type: 'p',
+                        text: 'In the last week, stop adding new material unless a real gap appears. Keep your daily reviews going, rework the weak cards, and do one more timed practice. The night before, do a light review and then sleep. Sleep is part of how memory is stored, so cutting it to review more usually costs you more than it gains.',
+                    },
+                    { type: 'h2', text: 'Keep it realistic' },
+                    {
+                        type: 'p',
+                        text: "Thirty to sixty focused minutes a day, repeated for four weeks, will usually beat a single desperate all-nighter. If you fall behind, do not try to catch up all at once: do today's reviews and let the schedule rebalance. Mnemio can build cards from your notes, a photo or a text, and schedules the reviews for you, so you can spend your time on the answers.",
+                    },
+                ],
+            },
+            uk: {
+                title: 'Як готуватися до іспиту за допомогою карток: план на чотири тижні',
+                description:
+                    'Простий план підготовки до іспиту на чотири тижні: зробіть колоду заздалегідь, вчіть за розкладом, тренуйте пригадування в умовах іспиту й залиште останні дні легкими.',
+                tag: 'Практика',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Підготовка до іспиту щоразу іде не так однаково: вона починається надто пізно й намагається вмістити все в кілька останніх ночей. Картки працюють набагато краще, коли дати їм час. Маючи близько чотирьох тижнів, невеликої щоденної звички достатньо, щоб охопити великий обсяг матеріалу. Ось план, який можна адаптувати під свій іспит.',
+                    },
+                    { type: 'h2', text: 'Тиждень 1: складіть список тем і зберіть колоду' },
+                    {
+                        type: 'p',
+                        text: 'Почніть із того, що випишіть усе, про що іспит може запитати. Скористайтеся програмою, минулорічними варіантами чи офіційним переліком тем. Потім перетворюйте цей список на картки по кілька тем на день, а не все одразу. Робіть кожну картку невеликою й чіткою: одне питання, одна відповідь. Створення колоди вже є першим колом навчання, адже вам доводиться вирішувати, що важливе.',
+                    },
+                    { type: 'h2', text: 'Тиждень 2: вчіть матеріал за розкладом' },
+                    {
+                        type: 'p',
+                        text: 'Тепер починайте щодня працювати з картками. Додавайте лише стільки нових карток, скільки здатна витримати ваша черга повторень, і дозвольте планувальнику інтервального повторення повертати старі картки у слушний момент. Короткі щоденні сесії кращі за одну довгу на вихідних. Якщо картка постійно провалюється, зазвичай вона надто велика чи розпливчаста, тож перепишіть її або розділіть на дві.',
+                    },
+                    {
+                        type: 'h2',
+                        text: 'Тиждень 3: тренуйте пригадування так, як його питатиме іспит',
+                    },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Змішуйте теми, а не вчіть їх по одній, бо іспит не прийде охайними блоками.',
+                            "Відповідайте з пам'яті, вголос чи на папері, перш ніж перевертати кожну картку.",
+                            "Розв'яжіть минулорічний варіант за часом і додайте картку на кожну помилку.",
+                            'Витрачайте більше часу на картки, які провалюєте найчастіше, ніж на ті, що вже знаєте.',
+                        ],
+                    },
+                    { type: 'h2', text: 'Тиждень 4: повторюйте, а не зубріть' },
+                    {
+                        type: 'p',
+                        text: "В останній тиждень припиніть додавати новий матеріал, хіба що виявиться справжня прогалина. Продовжуйте щоденні повторення, доопрацюйте слабкі картки й зробіть ще одне тренування за часом. Напередодні зробіть легке повторення й лягайте спати. Сон — частина того, як зберігається пам'ять, тож скорочувати його заради повторення зазвичай коштує більше, ніж дає.",
+                    },
+                    { type: 'h2', text: 'Будьте реалістичними' },
+                    {
+                        type: 'p',
+                        text: 'Від тридцяти до шістдесяти зосереджених хвилин на день протягом чотирьох тижнів зазвичай перевершують одну відчайдушну ніч перед іспитом. Якщо відстали, не намагайтеся надолужити все одразу: зробіть сьогоднішні повторення й дозвольте розкладу вирівнятися. Mnemio може створювати картки з ваших нотаток, фото чи тексту й планує повторення за вас, тож ви витрачаєте час на відповіді.',
+                    },
+                ],
+            },
+        },
+    },
+    {
         slug: 'how-to-learn-vocabulary-with-flashcards',
         date: '2026-12-23',
         translations: {
