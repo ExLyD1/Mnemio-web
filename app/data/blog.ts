@@ -43,6 +43,114 @@ export interface BlogArticle {
 
 export const articles: BlogArticle[] = [
     {
+        slug: 'flashcard-mistakes-to-avoid',
+        date: '2026-12-29',
+        translations: {
+            en: {
+                title: 'Six flashcard mistakes that waste your study time',
+                description:
+                    'Flashcards are only as good as the habits around them. These six common mistakes, from overloaded cards to flipping too early, quietly cost you time. Here is how to fix each.',
+                tag: 'How-to',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Flashcards have a good reputation, and it is deserved. But a deck can look busy and feel productive while teaching you very little. Most of the time the problem is not the tool: it is a handful of habits that are easy to fall into and just as easy to fix. Here are six of the most common ones.',
+                    },
+                    { type: 'h2', text: '1. Putting too much on one card' },
+                    {
+                        type: 'p',
+                        text: 'A card that holds a whole paragraph, a list of seven items or three separate facts is really several cards in disguise. You half-remember it, you cannot tell whether you got it right, and the scheduler learns nothing useful. Aim for one question and one clear answer per card.',
+                    },
+                    { type: 'h2', text: '2. Flipping before you try' },
+                    {
+                        type: 'p',
+                        text: 'If you glance at the answer straight away, you are rereading, not recalling. The effort of trying to retrieve the answer is the part that strengthens memory. Pause, answer out loud or in your head, and only then flip. A wrong guess still helps more than no guess.',
+                    },
+                    { type: 'h2', text: '3. Marking half-answers as correct' },
+                    {
+                        type: 'p',
+                        text: 'It is tempting to be generous with yourself. But if you rate a vague, partial answer as correct, the scheduler will show that card less often and you will meet the gap on exam day instead. Be strict: if you could not give the full answer, count it as a miss.',
+                    },
+                    { type: 'h2', text: '4. Adding too many new cards at once' },
+                    {
+                        type: 'p',
+                        text: 'Fifty new cards today means a large pile of reviews in the coming days, and then a long catch-up. A smaller number you can keep up with every day beats a big batch you abandon. Let your review queue set the pace.',
+                    },
+                    { type: 'h2', text: '5. Learning cards you do not understand' },
+                    {
+                        type: 'p',
+                        text: 'Memorizing a term without understanding it gives you a card you can answer but cannot use. Read or ask about the idea first, then make the card. Adding a short example or the reason behind the fact makes it much easier to remember and apply.',
+                    },
+                    { type: 'h2', text: '6. Never reviewing or never refining' },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Skipping days lets reviews pile up, so keep a short daily session instead of rare long ones.',
+                            'Rewrite or split cards that you keep failing, because the card is usually the problem.',
+                            'Delete cards that no longer matter so your time goes to the material that does.',
+                        ],
+                    },
+                    {
+                        type: 'p',
+                        text: 'None of these fixes takes long, and together they make every minute of study count for more. Mnemio schedules your reviews and lets you edit or split a card in a few seconds, so improving a deck becomes part of the routine.',
+                    },
+                ],
+            },
+            uk: {
+                title: 'Шість помилок із картками, які марнують ваш час на навчання',
+                description:
+                    'Картки працюють лише настільки, наскільки добрі звички навколо них. Ці шість поширених помилок, від перевантажених карток до надто раннього перевертання, непомітно крадуть час. Як виправити кожну.',
+                tag: 'Практика',
+                readMinutes: 5,
+                body: [
+                    {
+                        type: 'p',
+                        text: 'Картки мають добру репутацію, і заслужено. Але колода може виглядати завантаженою й здаватися продуктивною, майже нічого вас не навчаючи. Здебільшого проблема не в інструменті, а в кількох звичках, у які легко потрапити й так само легко виправити. Ось шість найпоширеніших.',
+                    },
+                    { type: 'h2', text: '1. Забагато на одній картці' },
+                    {
+                        type: 'p',
+                        text: 'Картка з цілим абзацом, списком із семи пунктів чи трьома окремими фактами насправді є кількома картками в одній. Ви пригадуєте її наполовину, не можете сказати, чи відповіли правильно, а планувальник не отримує корисного сигналу. Прагніть до одного питання й однієї чіткої відповіді на картку.',
+                    },
+                    { type: 'h2', text: '2. Перевертання до спроби' },
+                    {
+                        type: 'p',
+                        text: "Якщо ви одразу зиркаєте на відповідь, то перечитуєте, а не пригадуєте. Саме зусилля пригадати зміцнює пам'ять. Зупиніться, дайте відповідь вголос чи подумки й лише тоді перевертайте. Навіть хибна спроба допомагає більше, ніж її відсутність.",
+                    },
+                    { type: 'h2', text: '3. Зарахування неповних відповідей як правильних' },
+                    {
+                        type: 'p',
+                        text: 'Спокуса бути поблажливим до себе велика. Але якщо ви оцінюєте розпливчасту, часткову відповідь як правильну, планувальник показуватиме картку рідше, і прогалину ви виявите вже на іспиті. Будьте суворі: якщо не змогли дати повної відповіді, зараховуйте це як помилку.',
+                    },
+                    { type: 'h2', text: '4. Забагато нових карток одразу' },
+                    {
+                        type: 'p',
+                        text: "П'ятдесят нових карток сьогодні означають велику купу повторень у найближчі дні, а потім довге надолужування. Менша кількість, яку ви можете тягнути щодня, краща за велику партію, яку кидаєте. Нехай темп задає ваша черга повторень.",
+                    },
+                    { type: 'h2', text: '5. Вивчення карток, яких ви не розумієте' },
+                    {
+                        type: 'p',
+                        text: "Завчення терміна без розуміння дає картку, на яку ви можете відповісти, але яку не можете використати. Спершу прочитайте чи запитайте про ідею, а потім робіть картку. Короткий приклад або причина, що стоїть за фактом, значно полегшують запам'ятовування й застосування.",
+                    },
+                    { type: 'h2', text: '6. Ніколи не повторювати чи ніколи не вдосконалювати' },
+                    {
+                        type: 'ul',
+                        items: [
+                            'Пропущені дні накопичують повторення, тож краще мати коротку щоденну сесію, ніж рідкісні довгі.',
+                            'Переписуйте або розділяйте картки, на яких постійно помиляєтесь, бо проблема зазвичай у самій картці.',
+                            'Видаляйте картки, що втратили значення, щоб час ішов на матеріал, який важливий.',
+                        ],
+                    },
+                    {
+                        type: 'p',
+                        text: 'Жодне з цих виправлень не забирає багато часу, а разом вони роблять кожну хвилину навчання вартісною. Mnemio планує повторення й дозволяє відредагувати чи розділити картку за кілька секунд, тож покращення колоди стає частиною рутини.',
+                    },
+                ],
+            },
+        },
+    },
+    {
         slug: 'study-for-an-exam-with-flashcards',
         date: '2026-12-27',
         translations: {
